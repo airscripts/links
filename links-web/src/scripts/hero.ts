@@ -47,7 +47,6 @@ export function startHero() {
 
   const landscape = new Landscape(canvas, {
     lights: { wide: 0.27, narrow: 0.56 },
-    fall: { wide: 0.56, narrow: 0.3 },
   });
 
   const { view, particles } = landscape;

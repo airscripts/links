@@ -62,7 +62,8 @@ export class Bridge {
     const { brush, width, ground, colors } = view;
     const wood = blend("#a3546b", colors.near, 0.25 + view.night * 0.35);
     const light = blend("#ffb27a", colors.near, 0.1 + view.night * 0.5);
-    const rope = blend("#ffe3b0", colors.near, 0.12 + view.night * 0.45);
+    const rope = blend("#8a3f63", colors.near, 0.1 + view.night * 0.1);
+    const under = blend("#6b2f55", colors.near, 0.25 + view.night * 0.35);
 
     const from = Math.floor(way / 4) * 4;
     const to = way + width / scale + 4;
@@ -90,9 +91,11 @@ export class Bridge {
       brush.dot(xOf(at), yOf(at), 3.2 * scale, 2.4 * scale);
       brush.color = light;
       brush.dot(xOf(at), yOf(at), 3.2 * scale, 0.8 * scale);
+      brush.color = under;
+      brush.dot(xOf(at), yOf(at) + 1.7 * scale, 3.2 * scale, 0.7 * scale);
     }
 
-    this.drawRope(view, way, scale, blend(rope, colors.near, 0.35), (at) => yOf(at) + 2.4 * scale);
+    this.drawRope(view, way, scale, under, (at) => yOf(at) + 2.4 * scale);
     this.drawPosts(view, way, scale, wood, light);
   }
 
@@ -146,16 +149,20 @@ export class Bridge {
     time: number,
   ) {
     const color = PENNANTS[Math.abs(Math.round(number / 6)) % PENNANTS.length]!;
-    const wide = 5 * scale;
+    const lit = blend(color, colors.near, night * 0.25);
+    const half = Math.round(2.7 * scale);
+    const high = Math.round(7 * scale);
+    const blow = Math.sin(time * 2.4 + number) * 1.6 * scale;
 
-    brush.color = blend(color, colors.near, night * 0.25);
+    for (let down = 0; down < high; down += 1) {
+      const t = down / high;
+      const reach = Math.round(half * (1 - t));
+      const middle = Math.round(x + blow * t * t);
 
-    for (let down = 0; down < 6 * scale; down += 1) {
-      const t = down / (6 * scale);
-      const blow = Math.sin(time * 3 + number - t * 2) * t * 1.4 * scale;
-      const half = (wide / 2) * (1 - t);
-
-      if (half >= 0.5) brush.dot(x + blow - half, y + down + 1, half * 2);
+      brush.color = lit;
+      brush.dot(middle - reach, y + down + 1, reach * 2 + 1);
+      brush.color = blend(lit, "#5c1350", 0.28);
+      brush.dot(middle - reach, y + down + 1, reach || 1);
     }
   }
 

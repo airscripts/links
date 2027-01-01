@@ -1,5 +1,5 @@
 import { Bridge, nearTowers } from "./bridge";
-import { cloudRow, drawFall, towerRow, type Towers } from "./canyon";
+import { cloudRow, drawFall, fallsOf, towerRow, type Towers } from "./canyon";
 import { clamp } from "./math";
 import { Particles } from "./particles";
 import { drawLights, type Lights, paintSky, placeLights } from "./sky";
@@ -9,8 +9,6 @@ import { type Easel, type Fitting, View } from "./view";
 interface Options {
   /** How far down the sun and the moon stand, as a part of the height. */
   lights: Fitting;
-  /** How far across the waterfall stands, as a part of the width. */
-  fall: Fitting;
 }
 
 /** The rows of towers, from the farthest to the nearest. */
@@ -137,12 +135,8 @@ export class Landscape {
     drawLights(view, this.lights, time);
 
     strips.draw(view, towerRow(TOWERS.far));
-    drawFall(
-      view,
-      Math.round(view.width * view.choose(this.options.fall)),
-      view.height * 0.5,
-      time,
-    );
+    for (const { x: across, top } of fallsOf(view, TOWERS.far)) drawFall(view, across, top, time);
+
     strips.draw(view, CLOUDS.back);
     strips.draw(view, towerRow(TOWERS.hill));
     strips.draw(view, CLOUDS.middle);

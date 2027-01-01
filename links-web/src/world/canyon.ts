@@ -35,9 +35,24 @@ function towerAt({ height, unit }: Easel, towers: Towers, index: number): Tower 
   };
 }
 
-/** The colors of one column of stone: lit on the right, with cracks that run down. */
-const sideOf = (across: number, crack: number) =>
-  across > 0.35 ? (crack > 0.8 ? 1 : 0) : across > -0.35 ? (crack > 0.72 ? 2 : 1) : 2;
+/** Which tone of its layer a place on a tower has: 0 lit, 1 plain, 2 dark. ACROSS runs from -1, the
+ * left edge, to 1. Columns of stone of different width stand side by side, each broken at other heights. */
+function stoneAt(across: number, x: number, down: number, seed: number): number {
+  const way = x + Math.sin(down / 9 + seed) * 1.1 + Math.sin(down / 3.7 + seed * 2) * 0.4;
+  const column = Math.floor(way / 4.6);
+  const inside = way / 4.6 - column;
+  const own = noise(column + seed * 31);
+  const isCrack = inside < 0.2 && own > 0.25;
+
+  const block = 7 + own * 9;
+  const at = (down + own * 40) % block;
+  const isBreak = at < 1 && own > 0.15 && inside < 0.45 + own * 0.5;
+
+  const light = across + (own - 0.5) * 0.75 + (inside - 0.5) * 0.35;
+  const tone = light > 0.42 ? 0 : light > -0.3 ? 1 : 2;
+
+  return Math.min(2, tone + (isCrack || isBreak ? 1 : 0) - (at >= 1 && at < 2 && isCrack ? 1 : 0));
+}
 
 export const towerRow = (towers: Towers): Row => ({
   name: `towers ${towers.layer}`,
@@ -46,80 +61,121 @@ export const towerRow = (towers: Towers): Row => ({
   paint: (easel) => {
     const { height, unit, colors } = easel;
     const { layer, gap, seed } = towers;
-    const tones = [colors[`${layer}Lit`], colors[layer], colors[`${layer}Dark`]];
+    const tones = [colors[`${layer}Lit`], colors[layer], colors[`${layer}Dark`]] as const;
     const leaf = blend(colors[layer], colors.near, 0.35);
-    const leafLit = blend(colors[`${layer}Lit`], colors.sun, 0.18);
-    const size = 5.5 * unit;
+    const leaves = [
+      blend(colors[`${layer}Lit`], colors.sun, 0.2),
+      blend(leaf, colors[`${layer}Lit`], 0.4),
+      leaf,
+      blend(leaf, colors.near, 0.4),
+    ] as const;
 
     return (context, from, to) => {
       for (let x = from; x < to; x += 1) {
         const near = Math.floor(x / (gap * unit));
 
         for (let index = near - 1; index <= near + 1; index += 1) {
-          const { middle, half, top } = towerAt(easel, towers, index);
+          const tower = towerAt(easel, towers, index);
+          const { middle, half, top } = tower;
 
-          if (Math.abs(x - middle) > half * 1.25) continue;
-
-          const crack = noise(Math.floor(x / (1.7 * unit)) + index * 31 + seed);
+          if (Math.abs(x - middle) > half * 1.45) continue;
 
           for (let y = Math.round(top); y < height; y += 1) {
-            const down = y - top;
-            const ledge = noise(Math.floor(down / (7 * unit)) + index * 13 + seed) - 0.5;
-            const wide = half * (0.86 + ledge * 0.2 + clamp(down / height) * 0.28);
+            const down = (y - top) / unit;
+            const isLeft = x < middle;
+            const ledge = noise(Math.floor(down / 9 + (isLeft ? 0 : 0.5)) + index * 13 + seed);
+            const wide = half * (0.8 + ledge * 0.14 + clamp((y - top) / height) * 0.3);
+            const across = (x - middle) / wide;
 
-            if (Math.abs(x - middle) > wide) continue;
+            if (Math.abs(across) > 1) continue;
 
-            const isLedge = down % (7 * unit) < 1 && crack > 0.3;
-            const tone = sideOf((x - middle) / wide, crack) + (isLedge ? 1 : 0);
+            // The wood on top throws a shade on the stone.
+            const isShaded = down < 5 || (down < 8 && ((x + y) & 1) === 0);
+            const tone = stoneAt(across, x / unit, down, index * 7 + seed) + (isShaded ? 1 : 0);
 
             context.fillStyle = tones[Math.min(2, tone)]!;
             context.fillRect(x, y, 1, 1);
           }
 
-          paintCrown(context, x, { middle, half, top }, index);
+          paintWood(context, x, tower, index);
         }
       }
     };
 
-    /** Round treetops, which hang a little over the edge. */
-    function paintCrown(
+    /** Treetops of different size, each lit on the side of the sun, and vines below the edge. */
+    function paintWood(
       context: CanvasRenderingContext2D,
       x: number,
       { middle, half, top }: Tower,
       index: number,
     ) {
-      const first = Math.floor((x - middle) / size);
+      const size = 5 * unit;
+      const first = Math.round((x - middle) / size);
+      const trees: { x: number; y: number; radius: number }[] = [];
 
-      let high = 0;
-      let low = 0;
+      for (let tree = first - 3; tree <= first + 3; tree += 1) {
+        const own = noise(tree * 5 + index * 11 + seed);
+        const center = tree * size + (noise(tree + index * 9) - 0.5) * size * 0.7;
+        const edge = Math.abs(center) / half;
 
-      for (let tree = first - 1; tree <= first + 2; tree += 1) {
-        const center = tree * size + (noise(tree + index * 9) - 0.5) * size * 0.5;
-        const radius = size * (0.6 + noise(tree * 5 + index) * 0.55);
-        const across = (x - middle - center) / radius;
+        if (edge > 1) continue;
 
-        if (Math.abs(center) > half * 0.95 || Math.abs(across) >= 1) continue;
-
-        const reach = Math.sqrt(1 - across * across) * radius;
-
-        high = Math.max(high, reach);
-        low = Math.max(low, reach * 0.5);
+        trees.push({
+          x: middle + center,
+          y: top - own * 3.5 * unit * (1 - edge * 0.6),
+          radius: size * (0.75 + own * 0.65) * (1 - edge * 0.25),
+        });
       }
 
-      if (high < 1) return;
+      const vine = vineAt(x, Math.max(3, Math.round(2.6 * unit)), index + seed);
 
-      const y = Math.round(top - high);
+      if (vine > 0 && Math.abs(x - middle) < half * 0.85) {
+        context.fillStyle = leaves[3];
+        context.fillRect(x, Math.round(top), 1, Math.round(vine * 12 * unit));
+      }
 
-      context.fillStyle = leaf;
-      context.fillRect(x, y, 1, Math.round(high + low));
-      context.fillStyle = leafLit;
+      const highest = Math.min(...trees.map((tree) => tree.y - tree.radius));
+      const lowest = Math.max(...trees.map((tree) => tree.y + tree.radius * 0.6));
 
-      for (let down = 0; down < 3 * unit; down += 1) {
-        if (down < 1.5 * unit || (x + y + down) & 1) context.fillRect(x, y + down, 1, 1);
+      for (let y = Math.floor(highest); y <= lowest; y += 1) {
+        // The lowest tree that covers this place stands in front.
+        let front: { across: number; up: number; y: number } | undefined;
+
+        for (const tree of trees) {
+          const across = (x - tree.x) / tree.radius;
+          const up = (tree.y - y) / (tree.radius * (y < tree.y ? 0.9 : 0.6));
+
+          if (across * across + up * up < 1 && (!front || tree.y > front.y)) {
+            front = { across, up, y: tree.y };
+          }
+        }
+
+        if (!front) continue;
+
+        const light = front.across * 0.55 + front.up * 0.85 + (((x + y) & 1) - 0.5) * 0.28;
+
+        context.fillStyle = leaves[light > 0.68 ? 0 : light > 0.3 ? 1 : light > -0.3 ? 2 : 3];
+        context.fillRect(x, y, 1, 1);
       }
     }
   },
 });
+
+/** Where water falls from a tower of a row: its place, and where it begins. */
+export function fallsOf(easel: View, towers: Towers): { x: number; top: number }[] {
+  const { gap, speed } = towers;
+  const shift = Math.round(easel.offset * speed);
+  const first = Math.floor(shift / (gap * easel.unit)) - 1;
+  const count = Math.ceil(easel.width / (gap * easel.unit)) + 3;
+
+  return Array.from({ length: count }, (_, number) => first + number)
+    .filter((index) => index % 3 === 0)
+    .map((index) => {
+      const { middle, half, top } = towerAt(easel, towers, index);
+
+      return { x: Math.round(middle + half * 0.1 - shift), top: Math.round(top + easel.unit) };
+    });
+}
 
 /** A bank of clouds that fills the canyon from TOP down. */
 export const cloudRow = (name: string, top: number, speed: number, deep: number): Row => ({
@@ -128,43 +184,64 @@ export const cloudRow = (name: string, top: number, speed: number, deep: number)
   band: [top - 0.12, 1],
 
   paint: ({ height, unit, colors, night }): PaintColumns => {
-    const size = 15 * unit;
+    const size = 17 * unit;
     const white = blend(colors.cloud, colors.hill, deep * 0.42);
+    const soft = blend(blend(colors.cloud, colors.shade, 0.5), colors.hill, deep * 0.42);
     const plain = blend(colors.shade, colors.wood, deep * 0.5);
-    const low = blend(colors.shade, colors.wood, 0.3 + deep * 0.5);
+    const low = blend(colors.shade, colors.wood, 0.28 + deep * 0.5);
+    const base = height * (top + 0.035);
+
+    /** Large puffs with smaller ones on and between them, so that no two look alike. */
+    const puffsNear = (x: number) => {
+      const nearest = Math.floor(x / size);
+      const puffs: { x: number; y: number; radius: number }[] = [];
+
+      for (let puff = nearest - 2; puff <= nearest + 3; puff += 1) {
+        const own = noise(puff * 3 + speed * 50);
+        const radius = size * (0.42 + own * 0.68);
+        const middle = (puff + (noise(puff + speed * 90) - 0.5) * 0.8) * size;
+
+        puffs.push({ x: middle, y: base, radius });
+
+        puffs.push({
+          x: middle + (own - 0.5) * 2.4 * radius,
+          y: base - radius * 0.3,
+          radius: radius * (0.34 + noise(puff * 7 + speed) * 0.24),
+        });
+      }
+
+      return puffs;
+    };
 
     return (context, from, to) => {
       for (let x = from; x < to; x += 1) {
-        const nearest = Math.floor(x / size);
-        let y = height * (top + 0.03);
+        const puffs = puffsNear(x).filter((puff) => Math.abs(x - puff.x) < puff.radius);
+        const highest = Math.floor(
+          Math.min(
+            base,
+            ...puffs.map((puff) => puff.y - Math.sqrt(puff.radius ** 2 - (x - puff.x) ** 2) * 0.8),
+          ),
+        );
 
-        for (let puff = nearest - 1; puff <= nearest + 2; puff += 1) {
-          const center = (puff + (noise(puff + speed * 90) - 0.5) * 0.6) * size;
-          const radius = size * (0.55 + noise(puff * 3 + speed * 50) * 0.5);
-          const across = (x - center) / radius;
+        for (let y = highest; y < height; y += 1) {
+          // Each puff is a ball with its light on the side of the sun.
+          let light = -1;
 
-          if (Math.abs(across) < 1) {
-            y = Math.min(y, height * (top + 0.03) - Math.sqrt(1 - across * across) * radius * 0.75);
+          for (const puff of puffs) {
+            const across = (x - puff.x) / puff.radius;
+            const up = (puff.y - y) / (puff.radius * 0.8);
+
+            if (up > -0.25 && across * across + up * up < 1) {
+              light = Math.max(light, across * 0.45 + up * 0.95);
+            }
           }
-        }
 
-        const first = Math.round(y);
+          const at = light + (((x + y) & 1) - 0.5) * 0.3;
+          const sinks = (y - base) / (height * (night > 0.5 ? 0.08 : 0.1));
 
-        context.fillStyle = plain;
-        context.fillRect(x, first, 1, height - first);
-        context.fillStyle = white;
-
-        for (let down = 0; down < 6 * unit; down += 1) {
-          if (down < 3.6 * unit || (x + first + down) & 1) context.fillRect(x, first + down, 1, 1);
-        }
-
-        for (let at = first + Math.round(6 * unit); at < height; at += 1) {
-          const t = (at - first - 6 * unit) / (height * (night > 0.5 ? 0.1 : 0.14));
-
-          if (!isDithered(clamp(t), x, at)) continue;
-
-          context.fillStyle = low;
-          context.fillRect(x, at, 1, 1);
+          context.fillStyle =
+            at > 0.6 ? white : at > 0.24 ? soft : isDithered(clamp(sinks), x, y) ? low : plain;
+          context.fillRect(x, y, 1, 1);
         }
       }
     };
@@ -178,24 +255,41 @@ export function drawFall(
   top: number,
   time: number,
 ) {
-  const wide = Math.round(7 * unit);
-  const high = height * 0.9 - top;
+  const wide = Math.round(6 * unit);
+  const high = height * 0.83 - top;
+  const shade = blend(colors.shade, colors.mid, 0.25);
 
   for (let across = 0; across < wide; across += 1) {
     const isEdge = across === 0 || across === wide - 1;
 
     brush.color = isEdge ? colors.shade : colors.cloud;
-    brush.dot(x + across, top + (isEdge ? 2 : 0), 1, high);
+    brush.dot(x + across, top + (isEdge ? 1 : 0), 1, high);
+
+    if (noise(across * 7) < 0.3) continue;
 
     // Streaks run down, each at its own speed.
-    brush.color = blend(colors.shade, colors.mid, 0.3);
+    const speed = (30 + noise(across) * 16) * unit;
 
-    for (let streak = 0; streak < high; streak += 17 * unit) {
-      const run =
-        (streak + noise(across + 3) * 60 + time * (34 + noise(across) * 18) * unit) % high;
+    brush.color = shade;
 
-      if (noise(across * 7) > 0.35) brush.dot(x + across, top + run, 1, 5 * unit);
+    for (let streak = 0; streak < high; streak += 15 * unit) {
+      const run = (streak + noise(across + 3) * 60 + time * speed) % high;
+
+      brush.dot(x + across, top + run, 1, Math.min(high - run, (3 + noise(across * 3) * 4) * unit));
     }
+  }
+
+  // Spray rises where the water meets the clouds.
+  for (let drop = 0; drop < 7; drop += 1) {
+    const life = (time * 0.5 + noise(drop)) % 1;
+    const radius = Math.round((1 + life * 3.4) * unit * (1 - life * 0.5));
+
+    brush.disc(
+      Math.round(x + wide * noise(drop + 5) + (noise(drop + 9) - 0.5) * life * 12 * unit),
+      Math.round(top + high - life * 7 * unit),
+      radius,
+      drop % 2 ? colors.cloud : colors.shade,
+    );
   }
 }
 
@@ -207,34 +301,59 @@ export function paintNearTower(
   scale: number,
   { x, at, wide, seed }: { x: number; at: number; wide: number; seed: number },
 ) {
-  const tones = [colors.nearLit, colors.near, colors.nearDark];
-  const crack = noise(Math.floor(at / 2.6) + seed * 31);
+  const tones = [blend(colors.nearLit, colors.near, 0.3), colors.near, colors.nearDark] as const;
   const middle = wide / 2;
 
   for (let y = ground; y < height; y += 1) {
     const down = (y - ground) / scale;
-    const ledge = noise(Math.floor(down / 4.5) + seed * 17 + (at < middle ? 0 : 5));
-    const half = middle - Math.min(1, down / 3) * (1 + ledge * 4.5);
+    const ledge = noise(Math.floor(down / 8 + (at < middle ? 0 : 0.5)) + seed * 17);
+    const rough = noise(Math.floor(down / 1.6) + seed * 5 + (at < middle ? 0 : 40));
+    const half = middle - Math.min(1, down / 3) * (0.6 + ledge * 4.6 + rough * 1.5);
     const across = (at - middle) / half;
 
     if (Math.abs(across) > 1) continue;
 
-    const isLedge = down % 4.5 < 0.8 && crack > 0.35;
+    const isShaded = down < 5 || (down < 8 && ((x + y) & 1) === 0);
 
-    context.fillStyle = tones[Math.min(2, sideOf(across, crack) + (isLedge ? 1 : 0))]!;
+    context.fillStyle =
+      tones[Math.min(2, stoneAt(across, at, down, seed * 7 + 3) + (isShaded ? 1 : 0))]!;
     context.fillRect(x, y, 1, 1);
   }
 
-  // Grass on top hangs over the edge.
-  const blade = noise(Math.round(at * 3) + seed);
+  const turf = blend(colors.near, colors.ground, 0.25);
+  const vine = vineAt(x, Math.max(4, Math.round(2.4 * scale)), seed);
 
-  context.fillStyle = blend(colors.near, colors.ground, 0.25);
-  context.fillRect(
-    x,
-    Math.round(ground - blade * 2.5 * scale),
-    1,
-    Math.round((3 + blade * 5) * scale),
-  );
-  context.fillStyle = colors.nearLit;
-  context.fillRect(x, Math.round(ground - blade * 2.5 * scale), 1, 1);
+  context.fillStyle = turf;
+
+  if (vine > 0 && at > 2 && at < wide - 2) {
+    context.fillRect(x, ground, 1, Math.round(vine * 13 * scale));
+  }
+
+  // Pointed blades stand on the edge, and others hang over it.
+  const high = bladeAt(x, 3, seed) * 4.6 * scale;
+  const hangs = bladeAt(x + 1, 4, seed + 5) * 5 * scale;
+
+  context.fillRect(x, Math.round(ground - high), 1, Math.round(high + 2 * scale + hangs));
+  context.fillStyle = blend(colors.nearLit, colors.near, 0.2);
+  context.fillRect(x, Math.round(ground - high), 1, high > 2 * scale ? 2 : 1);
+}
+
+/** How high a blade is in the column X, from 0 to 1, where each is WIDE columns across. */
+function bladeAt(x: number, wide: number, seed: number) {
+  const blade = Math.floor(x / wide);
+  const across = (x - blade * wide + 0.5) / wide;
+
+  return (0.25 + noise(blade * 7 + seed) * 0.75) * (1 - Math.abs(across * 2 - 1) * 0.75);
+}
+
+/** How long the vine in the column X is, from 0 to 1. Each hangs to a point, and not every place has one. */
+function vineAt(x: number, wide: number, seed: number) {
+  const vine = Math.floor(x / wide);
+  const own = noise(vine * 3 + seed);
+
+  if (own < 0.5) return 0;
+
+  const out = Math.abs(x - vine * wide - (wide - 1) / 2) / (wide / 2);
+
+  return own * Math.max(0, 1 - out * 1.15);
 }
