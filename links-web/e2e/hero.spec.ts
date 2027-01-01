@@ -56,6 +56,29 @@ test("the bridge swings, and Pyro asks who did that", async ({ page }) => {
   await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
 });
 
+test.describe("a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [name, path, link] of [
+    ["tile", "/", ".tile"],
+    ["row", "/projects/", ".row"],
+  ] as const) {
+    test(`presses a ${name} down`, async ({ page }) => {
+      await page.goto(path);
+
+      const pressed = page.locator(link).nth(1);
+
+      await pressed.hover();
+      await page.mouse.down();
+      await expect(pressed).toHaveCSS("translate", "0px 2px");
+
+      // Letting go elsewhere opens nothing.
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    });
+  }
+});
+
 test("no browser lays a colored box over what one touches", async ({ page }) => {
   await page.goto("/");
 
@@ -128,6 +151,8 @@ test("the keyboard keeps its place while the light changes", async ({ page }) =>
 
   const light = page.locator("button.light");
 
+  // It comes with the picture, and a key press does not wait for that.
+  await expect(light).toBeVisible();
   await light.press("Enter");
   await expect(page.locator(theme)).toHaveAttribute("data-theme", "night", { timeout: 9000 });
   await expect(light).toBeFocused();

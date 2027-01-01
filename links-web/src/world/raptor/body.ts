@@ -27,6 +27,8 @@ export interface Pose {
   pitch?: number;
   /** Where the near foot and the far one are while it takes no steps. */
   feet?: readonly [near: Foot, far: Foot];
+  /** How much deeper than its middle the ground lies at a place ACROSS the raptor, where it is not flat. */
+  floor?: (across: number) => number;
 }
 
 /** Below this age the tail has no feathers. */
@@ -65,7 +67,7 @@ const FINGERS = [
 export function body(pose: Pose): { parts: Part[]; mouth: Point } {
   const { age = 1, phase = 0, stride = 1, look = 0, jaw = 0 } = pose;
   const { flap = 0, blink = false, crouch = 0, sway = 0, shell = false } = pose;
-  const { pitch = 0, feet } = pose;
+  const { pitch = 0, feet, floor } = pose;
 
   const grown = ease(age);
   const aged = (young: number, adult: number) => mix(young, adult, grown);
@@ -120,6 +122,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     ground: 60.2,
     behind: true,
     foot: feet?.[1],
+    floor,
   });
 
   const nearLeg = hindLeg({
@@ -129,6 +132,7 @@ export function body(pose: Pose): { parts: Part[]; mouth: Point } {
     ground: 61.6,
     behind: false,
     foot: feet?.[0],
+    floor,
   });
 
   return {

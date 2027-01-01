@@ -59,6 +59,12 @@
   translate: 0 -4px;
 }
 
+@media (hover: none) {
+  .tile:active {
+    translate: 0 2px;
+  }
+}
+
 @media (min-width: 40em) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));

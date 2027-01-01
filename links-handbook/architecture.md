@@ -34,6 +34,8 @@ what is used here. Only `world/raptor/` is whole, so that Pyro can be compared w
 
 - A picture is painted once and kept. Large ones are painted ahead, one in a task of its own, so that
   no task blocks the page.
+- A row of the landscape is kept as numbered tones. A new light only gives the tones other colors, so the
+  sunset stays smooth.
 - What moves by is a strip (`world/strip.ts`): only the columns that come into sight are painted.
 - Styles of a page are part of its HTML.
 

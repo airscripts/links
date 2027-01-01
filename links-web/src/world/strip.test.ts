@@ -49,13 +49,4 @@ describe("a strip", () => {
     expect(follow([0, 1, 2, 3]).painted).toBe(WIDTH + 3);
     expect(follow([40, 42, 41, 42]).painted).toBe(WIDTH + 2);
   });
-
-  it("paints all of it again once it was forgotten", () => {
-    const reach = new Reach(WIDE);
-
-    reach.extend(5, 5 + WIDTH);
-    reach.forget();
-
-    expect(reach.extend(6, 6 + WIDTH)).toEqual({ from: 6, to: 6 + WIDTH });
-  });
 });

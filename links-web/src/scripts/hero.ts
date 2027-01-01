@@ -157,10 +157,13 @@ export function startHero() {
     landscape.fit(cellSize());
     view.follow(step);
 
-    if (!still) {
+    if (still) {
+      landscape.bridge.swing = 0;
+      pyro.rest();
+    } else {
       landscape.bridge.swing = Math.max(0, landscape.bridge.swing - step / 3.2);
       shootStar(step);
-      pyro.update(step);
+      pyro.update(time, step);
     }
 
     const watched = time - pointer.at < ATTENTION ? pointer.x : undefined;

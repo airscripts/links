@@ -411,8 +411,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-:where(a, button, summary, label):active {
-  translate: 0 2px;
+/* A mouse needs none of that, and a thing that moves from under it would lose the click. */
+@media (hover: none) {
+  :where(a, button):active {
+    translate: 0 2px;
+  }
 }
 
 @keyframes blink {
@@ -438,7 +441,7 @@ html {
   }
 }
 
-/* A mouse has the colors of dawn. Fields keep the cursor of the system, which shows where one writes. */
+/* A mouse has the colors of dawn. */
 :root {
   --pointer: pointer;
 }
@@ -453,6 +456,6 @@ html {
   }
 }
 
-:where(a, button, summary, label, select) {
+:where(a, button) {
   cursor: var(--pointer);
 }

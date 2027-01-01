@@ -1,8 +1,11 @@
-import { createCanvas } from "./stamp";
+import { Tones } from "./tones";
 import type { Easel, View } from "./view";
 
-/** Paints the columns FROM to TO of a land, each at its own place along the way. */
-export type PaintColumns = (context: CanvasRenderingContext2D, from: number, to: number) => void;
+/** Paints HIGH cells from Y down in one of the tones of a row. */
+export type Put = (y: number, high: number, tone: number) => void;
+
+/** Paints the column X of a land, at its own place along the way. */
+export type PaintColumn = (x: number, put: Put) => void;
 
 /** The parts of a ring of WIDE columns that hold the columns FROM to TO of the way. */
 export function piecesOf(from: number, to: number, wide: number) {
@@ -29,10 +32,6 @@ export class Reach {
 
   constructor(private readonly wide: number) {}
 
-  forget() {
-    this.high = this.low;
-  }
-
   /** Tells which columns are missing for the picture between FROM and TO, and counts them as there. */
   extend(from: number, to: number): { from: number; to: number } {
     const isNear = from >= this.low && from < this.high;
@@ -50,52 +49,51 @@ export class Reach {
 /** A row of the land that moves by. What is seen stays painted, and only the columns that come into
  * sight are new. The canvas is a ring: each new column takes the place of one that has left. */
 class Strip {
-  private readonly context: CanvasRenderingContext2D;
+  private readonly tones: Tones;
   private readonly wide: number;
   private readonly held: Reach;
   private from = 0;
 
   constructor(
     private readonly width: number,
-    private readonly height: number,
+    height: number,
     /** Where it begins, from the upper edge of the picture. */
     private readonly top = 0,
-    /** How many columns to the left still paint into a column. */
-    private readonly overlap = 0,
   ) {
     this.wide = width + BEHIND;
     this.held = new Reach(this.wide);
-    this.context = createCanvas(this.wide, height);
+    this.tones = new Tones(this.wide, height);
   }
 
-  /** Nothing that it shows is right any more. */
-  forget() {
-    this.held.forget();
+  /** Shows what it holds in other COLORS. */
+  light(colors: readonly string[]) {
+    this.tones.light(colors);
+    this.tones.show(0, this.wide);
   }
 
   /** Paints what is missing of the picture that begins at the column SHIFT. */
-  reach(shift: number, paint: PaintColumns) {
-    const { context, width, wide, height, top, overlap } = this;
+  reach(shift: number, paint: PaintColumn) {
+    const { tones, width, wide, top } = this;
     const missing = this.held.extend(shift, shift + width);
 
     this.from = shift;
 
     for (const { from, to, base } of piecesOf(missing.from, missing.to, wide)) {
-      context.save();
-      context.translate(-base, -top);
-      context.beginPath();
-      context.rect(from, top, to - from, height);
-      context.clip();
-      context.clearRect(from, top, to - from, height);
-      paint(context, from - overlap, to);
-      context.restore();
+      tones.clear(from - base, to - base);
+
+      for (let x = from; x < to; x += 1) {
+        paint(x, (y, high, tone) => tones.put(x - base, y - top, high, tone));
+      }
+
+      tones.show(from - base, to - base);
     }
   }
 
   /** Copies the picture that was reached last. */
   draw(context: CanvasRenderingContext2D) {
-    const { width, wide, height, top, from } = this;
-    const { canvas } = this.context;
+    const { width, wide, top, from } = this;
+    const { height } = this.tones;
+    const { canvas } = this.tones.context;
 
     for (const { from: start, to, base } of piecesOf(from, from + width, wide)) {
       const across = to - start;
@@ -110,43 +108,74 @@ export interface Row {
   name: string;
   /** How fast it moves, compared with the ground. */
   speed: number;
-  /** How many columns to the left still paint into a column. */
-  overlap?: number;
   /** Between which parts of the height it stays, because what is empty takes time to copy too. */
   band?: readonly [top: number, bottom: number];
-  paint(easel: Easel): PaintColumns;
+  /** The color of each of its tones in this light. */
+  colors(easel: Easel): readonly string[];
+  /** Says where each tone goes. The light has no say in that. */
+  paint(easel: Easel): PaintColumn;
 }
 
 const shiftOf = ({ offset }: View, { speed }: Row) => Math.round(offset * speed);
 
-function stripFor({ width, height }: View, { overlap, band: [from, to] = [0, 1] }: Row): Strip {
+function stripFor({ width, height }: View, { band: [from, to] = [0, 1] }: Row): Strip {
   const top = Math.floor(height * from);
 
-  return new Strip(width, Math.ceil(height * to) - top, top, overlap);
+  return new Strip(width, Math.ceil(height * to) - top, top);
+}
+
+interface Known {
+  strip: Strip;
+  paint: PaintColumn;
+  /** The light that it was last shown in. */
+  light: string;
 }
 
 /** All rows of a landscape, in the light of this moment. */
 export class Strips {
-  private readonly strips = new Map<string, { strip: Strip; look: string }>();
+  private readonly known = new Map<string, Known>();
   private size = "";
 
   /** Paints what is missing of ROW, and puts it where it stands now. */
   draw(view: View, row: Row) {
-    const { width, height, unit } = view;
+    this.ready(view, row).draw(view.context);
+  }
+
+  /** Paints the first of ROWS that was never seen at this size, and tells whether there was one. */
+  warm(view: View, rows: readonly Row[]): boolean {
+    this.measure(view);
+
+    const missing = rows.find(({ name }) => !this.known.has(name));
+
+    if (missing) this.ready(view, missing);
+
+    return missing !== undefined;
+  }
+
+  private ready(view: View, row: Row): Strip {
+    this.measure(view);
+
+    const known = this.known.get(row.name) ?? {
+      strip: stripFor(view, row),
+      paint: row.paint(view),
+      light: "",
+    };
+
+    if (known.light !== view.light) known.strip.light(row.colors(view));
+
+    known.light = view.light;
+    known.strip.reach(shiftOf(view, row), known.paint);
+    this.known.set(row.name, known);
+
+    return known.strip;
+  }
+
+  /** What was painted for another size is of no use. */
+  private measure({ width, height, unit }: View) {
     const size = `${width} ${height} ${unit}`;
 
-    if (size !== this.size) this.strips.clear();
+    if (size !== this.size) this.known.clear();
+
     this.size = size;
-
-    const look = view.light;
-    const known = this.strips.get(row.name) ?? { strip: stripFor(view, row), look };
-
-    if (known.look !== look) known.strip.forget();
-    known.look = look;
-
-    this.strips.set(row.name, known);
-
-    known.strip.reach(shiftOf(view, row), row.paint(view));
-    known.strip.draw(view.context);
   }
 }

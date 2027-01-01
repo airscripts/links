@@ -65,13 +65,22 @@ export class Pyro {
     this.holds = seconds;
   }
 
+  /** Stands still at once, for whoever asks for less motion. */
+  rest() {
+    this.leap = 0;
+    this.holds = 0;
+    this.scare = 0;
+    this.jaw = 0;
+  }
+
   /** Stops and ducks, as whoever remembers a falling star would. */
   duck() {
     this.stopFor(2.6);
     this.scare = 1;
   }
 
-  update(step: number) {
+  /** TIME is the moment of this picture, and STEP how many seconds passed since the last. */
+  update(time: number, step: number) {
     this.changesIn -= step;
 
     if (this.changesIn < 0) {
@@ -94,7 +103,7 @@ export class Pyro {
     this.holds = Math.max(0, this.holds - step);
     this.jaw = Math.max(0, this.jaw - step * 1.1);
     this.scare = Math.max(0, this.scare - step / 2.4);
-    this.kickDust();
+    this.kickDust(time);
   }
 
   /** POINTER is where the visitor points across the picture, from 0 to 1, if they do. */
@@ -129,11 +138,19 @@ export class Pyro {
       crouch: isScared || holdsOn ? 0.3 : 0,
     };
 
-    const feet = view.ground + this.landscape.depthAt(this.x, time) + 1 - this.lift;
-    drawRaptor(view.context, this.x, feet, this.scale, pose, { night: view.night });
+    const { scale, x } = this;
+    const deep = this.landscape.depthAt(x, time);
+
+    // Planks slope and give way, and each foot stands on its own.
+    const floor = (across: number) =>
+      (this.landscape.depthAt(x + across * scale, time, x) - deep) / scale;
+
+    const feet = view.ground + deep + 1 - this.lift;
+
+    drawRaptor(view.context, x, feet, scale, { ...pose, floor }, { night: view.night });
   }
 
-  private kickDust() {
+  private kickDust(time: number) {
     const steps = Math.floor(this.phase / Math.PI);
 
     if (steps === this.steps || this.speed <= 0.5 || this.leap > 0) return;
@@ -141,6 +158,8 @@ export class Pyro {
     const { view, particles } = this.landscape;
 
     this.steps = steps;
-    particles.kick(this.x + 8 * this.scale, view.ground - 1);
+    const x = this.x + 8 * this.scale;
+
+    particles.kick(x, view.ground + this.landscape.depthAt(x, time, this.x) - 1);
   }
 }

@@ -89,6 +89,12 @@
   translate: 0 -4px;
 }
 
+@media (hover: none) {
+  .row:active {
+    translate: 0 2px;
+  }
+}
+
 .note {
   margin-top: 1rem;
 }

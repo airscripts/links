@@ -18,24 +18,30 @@ const TOWERS = {
   wood: { layer: "wood", top: 0.72, differ: 0.2, gap: 128, wide: 40, speed: 0.3, seed: 5 },
 } as const satisfies Record<string, Towers>;
 
-/** The banks of clouds between them. */
-const CLOUDS = {
+/** Everything that moves by, apart from the near towers. */
+const ROW = {
+  far: towerRow(TOWERS.far),
+  hill: towerRow(TOWERS.hill),
+  wood: towerRow(TOWERS.wood),
   back: cloudRow("clouds back", 0.79, 0.09, 0),
   middle: cloudRow("clouds middle", 0.85, 0.2, 0.25),
   near: cloudRow("clouds near", 0.91, 0.38, 0.5),
   front: cloudRow("clouds front", 0.97, 1.15, 0.85),
 } as const;
 
-/** How to paint each picture that only changes with the size and the light. */
-const PAINTERS = {
-  sky: paintSky,
-};
+const ROWS = Object.values(ROW);
 
-type Name = keyof typeof PAINTERS;
+/** On a tablet that still counts as narrow, Pyro is no larger than on a phone of so many cells, and stays
+ * clear of the links above. */
+const WIDEST_PHONE = 210;
 
 /** Screen cells for each unit of Pyro and of the bridge. */
 export const scaleOf = ({ width, height, narrow }: Pick<Easel, "width" | "height" | "narrow">) =>
-  Math.min(3.2, (height * 0.47) / 66, (width * (narrow ? 0.98 : 0.56)) / 142);
+  Math.min(
+    3.2,
+    (height * 0.47) / 66,
+    (narrow ? Math.min(width, WIDEST_PHONE) * 0.98 : width * 0.56) / 142,
+  );
 
 /** The world of Pyro: a canyon full of clouds, and a bridge from each tower to the next. */
 export class Landscape {
@@ -47,8 +53,8 @@ export class Landscape {
   /** Whether the light is on its way to the night, or was the last time it moved. */
   toNight = true;
 
-  /** Each picture is painted when it is seen for the first time. */
-  private readonly painted = new Map<Name, HTMLCanvasElement>();
+  /** Painted anew for each size and each light. */
+  private sky: HTMLCanvasElement | undefined;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -68,8 +74,6 @@ export class Landscape {
 
     const { view } = this;
 
-    if (width !== view.width || height !== view.height || cell !== view.cell) this.painted.clear();
-
     view.resize({
       cell,
       width,
@@ -87,27 +91,17 @@ export class Landscape {
 
   /** Brings the colors up to date. */
   private light() {
-    this.view.prepare(() => this.painted.clear());
+    this.view.prepare(() => {
+      this.sky = paintSky(this.view);
+    });
   }
 
-  private picture(name: Name): HTMLCanvasElement {
-    const canvas = this.painted.get(name) ?? PAINTERS[name](this.view);
-
-    this.painted.set(name, canvas);
-
-    return canvas;
-  }
-
-  /** Paints one picture that is missing in this light, and tells whether there was one, so that a page
+  /** Paints one row that was never seen at this size, and tells whether there was one, so that a page
    * can begin without one long pause. */
   warm(): boolean {
     this.light();
 
-    const missing = (Object.keys(PAINTERS) as Name[]).find((name) => !this.painted.has(name));
-
-    if (missing) this.picture(missing);
-
-    return missing !== undefined;
+    return this.strips.warm(this.view, [...ROWS, nearTowers(this.view, scaleOf(this.view))]);
   }
 
   /** How far the left edge has come, in units of the bridge, and where Pyro stands on it. */
@@ -118,11 +112,11 @@ export class Landscape {
     return { scale, way, load: way + x / scale };
   }
 
-  /** How deep the bridge lies below the ground under the place X, in cells. */
-  depthAt(x: number, time: number) {
-    const { scale, load } = this.wayTo(x);
+  /** How deep the bridge lies below the ground under the place X, in cells, while Pyro stands at AT. */
+  depthAt(x: number, time: number, at = x) {
+    const { scale, load } = this.wayTo(at);
 
-    return this.bridge.depthAt(load, time, load) * scale;
+    return this.bridge.depthAt(load + (x - at) / scale, time, load) * scale;
   }
 
   /** What lies behind Pyro, who stands at X. */
@@ -131,17 +125,17 @@ export class Landscape {
     const { scale, way, load } = this.wayTo(x);
 
     this.light();
-    view.context.drawImage(this.picture("sky"), 0, 0);
+    view.context.drawImage(this.sky!, 0, 0);
     drawLights(view, this.lights, time);
 
-    strips.draw(view, towerRow(TOWERS.far));
+    strips.draw(view, ROW.far);
     for (const { x: across, top } of fallsOf(view, TOWERS.far)) drawFall(view, across, top, time);
 
-    strips.draw(view, CLOUDS.back);
-    strips.draw(view, towerRow(TOWERS.hill));
-    strips.draw(view, CLOUDS.middle);
-    strips.draw(view, towerRow(TOWERS.wood));
-    strips.draw(view, CLOUDS.near);
+    strips.draw(view, ROW.back);
+    strips.draw(view, ROW.hill);
+    strips.draw(view, ROW.middle);
+    strips.draw(view, ROW.wood);
+    strips.draw(view, ROW.near);
     strips.draw(view, nearTowers(view, scale));
 
     this.bridge.drawBehind(view, way, scale, time, load);
@@ -153,7 +147,7 @@ export class Landscape {
     const { scale, way, load } = this.wayTo(x);
 
     this.bridge.drawInFront(view, way, scale, time, load);
-    strips.draw(view, CLOUDS.front);
+    strips.draw(view, ROW.front);
     this.particles.draw(view, time);
   }
 }

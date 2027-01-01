@@ -1,12 +1,12 @@
 import { blend } from "./color";
-import { paintNearTower } from "./canyon";
+import { nearColors, paintNearTower } from "./canyon";
 import { fraction } from "./math";
 import type { Row } from "./strip";
 import type { View } from "./view";
 
 /** From one tower to the next, and how wide a tower is, in units of Pyro. */
-const SPAN = 236;
-const TOWER = 56;
+export const SPAN = 236;
+export const TOWER = 56;
 
 /** How deep the bridge hangs, and how high its ropes are. */
 const SAG = 8;
@@ -20,14 +20,14 @@ export const nearTowers = (view: View, scale: number): Row => ({
   name: "near towers",
   speed: 1,
 
-  paint: () => (context, from, to) => {
-    for (let x = from; x < to; x += 1) {
-      const at = x / scale;
-      const seed = Math.floor(at / SPAN);
-      const on = at - seed * SPAN;
+  colors: nearColors,
 
-      if (on <= TOWER) paintNearTower(context, view, scale, { x, at: on, wide: TOWER, seed });
-    }
+  paint: () => (x, put) => {
+    const at = x / scale;
+    const seed = Math.floor(at / SPAN);
+    const on = at - seed * SPAN;
+
+    if (on <= TOWER) paintNearTower(put, view, scale, { x, at: on, wide: TOWER, seed });
   },
 });
 
@@ -150,6 +150,7 @@ export class Bridge {
   ) {
     const color = PENNANTS[Math.abs(Math.round(number / 6)) % PENNANTS.length]!;
     const lit = blend(color, colors.near, night * 0.25);
+    const shade = blend(lit, "#5c1350", 0.28);
     const half = Math.round(2.7 * scale);
     const high = Math.round(7 * scale);
     const blow = Math.sin(time * 2.4 + number) * 1.6 * scale;
@@ -161,7 +162,7 @@ export class Bridge {
 
       brush.color = lit;
       brush.dot(middle - reach, y + down + 1, reach * 2 + 1);
-      brush.color = blend(lit, "#5c1350", 0.28);
+      brush.color = shade;
       brush.dot(middle - reach, y + down + 1, reach || 1);
     }
   }

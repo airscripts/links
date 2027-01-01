@@ -1,10 +1,7 @@
 import { expect, test } from "vitest";
 
-import { Bridge } from "./bridge";
+import { Bridge, SPAN, TOWER } from "./bridge";
 
-/** One tower and one bridge, in units of Pyro. */
-const SPAN = 236;
-const TOWER = 56;
 const MIDDLE = TOWER + (SPAN - TOWER) / 2;
 
 test("the ground is flat on a tower, whatever the bridge does", () => {

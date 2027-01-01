@@ -10,6 +10,12 @@ const TOES = [-0.12, 0, 0, 0.12, 0.75, 1.15, 0.7, -0.2];
 /** How far one step reaches. The ground moves by the same way, so no foot ever slides. */
 export const STEP = 34;
 
+/** From the middle of a foot to the tips of its toes. */
+const TIP = 9;
+
+/** Where the raptor has its middle on the stage. */
+const MIDDLE = 52;
+
 /** Where a foot is that takes no step, as in a jump. */
 export interface Foot {
   /** So far before the hip, and so high above the ground, or below it once the body is up. */
@@ -33,9 +39,20 @@ interface Leg {
   /** The leg behind the body is darker. */
   behind: boolean;
   foot?: Foot | undefined;
+  floor?: ((across: number) => number) | undefined;
 }
 
-export function hindLeg({ hip, turn, run, rise, size, ground, behind, foot: set }: Leg): Part[] {
+export function hindLeg({
+  hip,
+  turn,
+  run,
+  rise,
+  size,
+  ground,
+  behind,
+  foot: set,
+  floor,
+}: Leg): Part[] {
   const darker = behind ? 2 : 0;
   const step = fraction(turn);
   const grounded = step < 0.5;
@@ -48,13 +65,17 @@ export function hindLeg({ hip, turn, run, rise, size, ground, behind, foot: set 
     ? hip[0] + set.ahead * size
     : hip[0] + 1 + mix(standing, running, run) * mix(0.75, 1, size);
   const stepped = grounded ? 0 : Math.sin(Math.PI * half ** 0.8) * rise * run;
-  const lift = set ? set.up * size : stepped;
 
   const heel = set?.heel ?? mix(-0.42, cycle(HEEL, turn), run);
   const toe = set?.toe ?? mix(0, cycle(TOES, turn), run);
   const shank = 11.5 * size;
 
-  const foot: [number, number] = [x, ground - 1.4 - lift];
+  // Somebody sees below a floor that is not solid ground, so the toes that push off stay on it.
+  const pushed = floor ? Math.sin(toe) * TIP * size : 0;
+  const lift = set ? set.up * size : Math.max(stepped, pushed);
+  const deep = floor?.(x - MIDDLE) ?? 0;
+
+  const foot: [number, number] = [x, ground + deep - 1.4 - lift];
   const ankle: [number, number] = [
     foot[0] + Math.sin(heel) * shank,
     foot[1] - Math.cos(heel) * shank,
