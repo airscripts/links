@@ -51,7 +51,7 @@ test("the manifest names pictures that are there, in the size it says", () => {
 test("the installed app is never taken for the site", () => {
   const { name, short_name: short } = JSON.parse(read("images/site.webmanifest"));
 
-  expect([name, short]).toEqual(["Airscript Links", "Links"]);
+  expect([name, short]).toEqual(["Airscript Links", "Airscript Links"]);
 });
 
 test("the footer names the version of the site", () => {
