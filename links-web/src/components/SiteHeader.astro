@@ -1,0 +1,30 @@
+---
+import ThemeSwitch from "./ThemeSwitch.astro";
+---
+
+<header class="bar">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="Airscript Links">
+      ~/airscript/links
+    </a>
+
+    <button class="share" id="share" type="button" aria-label="Share This Page" hidden>
+      <svg viewBox="0 0 11 11" aria-hidden="true">
+        <path d="M8 0h3v3h-3v-1h-2v1h-2v1h-1v-1h1v-1h2v-1h2zM0 4h3v3h-3zM3 7h1v1h2v1h2v-1h3v3h-3v-1h-2v-1h-2v-1h-1z" />
+      </svg>
+      <span aria-hidden="true">Share</span>
+    </button>
+
+    <ThemeSwitch />
+  </div>
+
+  <p class="told" id="told" role="status"></p>
+</header>
+
+<script>
+  import { startShare } from "../scripts/share";
+  import { startTheme } from "../scripts/theme";
+
+  startShare();
+  startTheme();
+</script>
