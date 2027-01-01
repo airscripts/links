@@ -406,6 +406,15 @@ main {
   color: var(--ink);
 }
 
+/* A touch presses things down, in place of the colored box that browsers lay over them. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, summary, label):active {
+  translate: 0 2px;
+}
+
 @keyframes blink {
   50% {
     opacity: 0;
@@ -429,7 +438,7 @@ main {
   }
 }
 
-/* A mouse has the colors of dawn. */
+/* A mouse has the colors of dawn. Fields keep the cursor of the system, which shows where one writes. */
 :root {
   --pointer: pointer;
 }
@@ -444,6 +453,6 @@ main {
   }
 }
 
-:where(a, button) {
+:where(a, button, summary, label, select) {
   cursor: var(--pointer);
 }
