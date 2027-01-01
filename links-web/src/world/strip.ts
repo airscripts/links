@@ -2,10 +2,10 @@ import { Tones } from "./tones";
 import type { Easel, View } from "./view";
 
 /** Paints HIGH cells from Y down in one of the tones of a row. */
-export type Put = (y: number, high: number, tone: number) => void;
+type Put = (y: number, high: number, tone: number) => void;
 
 /** Paints the column X of a land, at its own place along the way. */
-export type PaintColumn = (x: number, put: Put) => void;
+type PaintColumn = (x: number, put: Put) => void;
 
 /** The parts of a ring of WIDE columns that hold the columns FROM to TO of the way. */
 export function piecesOf(from: number, to: number, wide: number) {

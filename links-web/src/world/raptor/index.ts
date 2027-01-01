@@ -163,8 +163,42 @@ function paint(
   return image;
 }
 
-/** Draws any animal made of PARTS on the stage of the raptor. */
-export function drawAnimal(
+/** A picture whose pixels are numbers of inks, from 1, or 0 for nothing. Another light only gives them
+ * other colors. */
+export interface Toned {
+  width: number;
+  height: number;
+  tones: Uint8Array;
+}
+
+/** Each ink as its own number, for eight tones of each of the skins. */
+const NUMBERS = Uint32Array.from({ length: 64 }, (_, inked) => inked + 1);
+
+/** Paints PARTS once for all lights. */
+export function toneAnimal(parts: readonly Part[], scale: number): Toned {
+  const picture = rasterize(parts, scale);
+  const { data } = paint(picture, parts, scale, NUMBERS, false);
+
+  return {
+    width: picture.width,
+    height: picture.height,
+    tones: Uint8Array.from(new Uint32Array(data.buffer)),
+  };
+}
+
+/** Gives a TONED picture its COLORS. */
+export function colorAnimal({ width, height, tones }: Toned, colors: Uint32Array): ImageData {
+  const image = new ImageData(width, height);
+  const pixels = new Uint32Array(image.data.buffer);
+
+  tones.forEach((tone, at) => {
+    if (tone) pixels[at] = colors[tone - 1]!;
+  });
+
+  return image;
+}
+
+function drawAnimal(
   context: CanvasRenderingContext2D,
   parts: readonly Part[],
   x: number,

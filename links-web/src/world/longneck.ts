@@ -1,5 +1,5 @@
 import { clamp, mix } from "./math";
-import { drawAnimal } from "./raptor";
+import { colorAnimal, type Toned, toneAnimal } from "./raptor";
 import { DARKEST, flat, light, limb, type Part, shade } from "./raptor/parts";
 import { type Coat, EMPTY, ink, LINE, palette } from "./raptor/skins";
 import { type Joint, oval } from "./shapes";
@@ -14,7 +14,7 @@ const COAT: Coat = {
 
 /** The stage on which it stands is the one of Pyro, and this is where the raptor code puts its ground,
  * with the room above. Its back lies at the height 0. */
-const STAGE = { wide: 184, high: 106, left: -40, top: -40, feet: 62 };
+const STAGE = { left: -40, top: -40 };
 
 /** Where Pyro stands on its back, and where its neck ends, on the stage. */
 export const SEAT = 46;
@@ -189,9 +189,11 @@ export class LongNeck {
   private up = 0;
   private raisedFor = 0;
 
-  /** What was painted in this light and at this size. */
+  /** What was painted at this size, and the same in this light. */
+  private readonly toned = new Map<string, Toned>();
   private readonly painted = new Map<string, HTMLCanvasElement>();
-  private made = "";
+  private size = 0;
+  private light = "";
 
   /** Raises its head for so many SECONDS. */
   raise(seconds: number) {
@@ -248,12 +250,11 @@ export class LongNeck {
 
   /** Forgets what was painted for another size or another light. */
   private follow(view: View, scale: number) {
-    const made = `${scale} ${view.light}`;
+    if (scale !== this.size) this.toned.clear();
+    if (scale !== this.size || view.light !== this.light) this.painted.clear();
 
-    if (made === this.made) return;
-
-    this.made = made;
-    this.painted.clear();
+    this.size = scale;
+    this.light = view.light;
   }
 
   private picture(view: View, scale: number, name: string, parts: () => Part[]) {
@@ -261,18 +262,12 @@ export class LongNeck {
 
     if (known) return known;
 
-    const context = createCanvas(Math.ceil(STAGE.wide * scale), Math.ceil(STAGE.high * scale));
-    const ground = (STAGE.feet - STAGE.top) * scale;
+    const toned = this.toned.get(name) ?? toneAnimal(parts(), scale);
+    const context = createCanvas(toned.width, toned.height);
 
-    drawAnimal(
-      context,
-      parts(),
-      context.canvas.width / 2,
-      ground,
-      scale,
-      palette(view.night, COAT),
-    );
+    context.putImageData(colorAnimal(toned, palette(view.night, COAT)), 0, 0);
 
+    this.toned.set(name, toned);
     this.painted.set(name, context.canvas);
 
     return context.canvas;
