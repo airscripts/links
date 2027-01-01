@@ -1,68 +1,48 @@
+import { Bridge, nearTowers } from "./bridge";
+import { cloudRow, drawFall, towerRow, type Towers } from "./canyon";
 import { clamp } from "./math";
 import { Particles } from "./particles";
-import { type Forest, drawBlades, drawMeadow, drawPalms, forestRow, paintPalm } from "./plants";
-import { drawLights, type Lights, paintSky, type Place, placeLights } from "./sky";
+import { drawLights, type Lights, paintSky, placeLights } from "./sky";
 import { Strips } from "./strip";
 import { type Easel, type Fitting, View } from "./view";
-import { paintVolcano, Volcano } from "./volcano";
 
 interface Options {
   /** How far down the sun and the moon stand, as a part of the height. */
   lights: Fitting;
-  /** How far across the volcano stands, as a part of the width. */
-  volcano: Fitting;
+  /** How far across the waterfall stands, as a part of the width. */
+  fall: Fitting;
 }
 
-/** The three rows of hills, from the farthest to the nearest. */
-const FORESTS = {
-  hill: {
-    layer: "hill",
-    base: 0.8,
-    hills: 0.035,
-    length: 40,
-    speed: 0.16,
-    seed: 1,
-    crown: 9,
-  },
-  wood: {
-    layer: "wood",
-    base: 0.86,
-    hills: 0.03,
-    length: 30,
-    speed: 0.32,
-    seed: 4,
-    crown: 13,
-  },
-  near: {
-    layer: "near",
-    base: 0.95,
-    hills: 0.012,
-    length: 22,
-    speed: 0.55,
-    seed: 7,
-    crown: 8,
-  },
-} as const satisfies Record<string, Forest>;
+/** The rows of towers, from the farthest to the nearest. */
+const TOWERS = {
+  far: { layer: "far", top: 0.5, differ: 0.2, gap: 52, wide: 30, speed: 0.05, seed: 3 },
+  hill: { layer: "hill", top: 0.6, differ: 0.22, gap: 78, wide: 34, speed: 0.14, seed: 8 },
+  wood: { layer: "wood", top: 0.72, differ: 0.2, gap: 128, wide: 40, speed: 0.3, seed: 5 },
+} as const satisfies Record<string, Towers>;
+
+/** The banks of clouds between them. */
+const CLOUDS = {
+  back: cloudRow("clouds back", 0.79, 0.09, 0),
+  middle: cloudRow("clouds middle", 0.85, 0.2, 0.25),
+  near: cloudRow("clouds near", 0.91, 0.38, 0.5),
+  front: cloudRow("clouds front", 0.97, 1.15, 0.85),
+} as const;
 
 /** How to paint each picture that only changes with the size and the light. */
 const PAINTERS = {
   sky: paintSky,
-  mountain: paintVolcano,
-  "palm 0": (easel: Easel) => paintPalm(easel, 0),
-  "palm 1": (easel: Easel) => paintPalm(easel, 1),
-  "palm 2": (easel: Easel) => paintPalm(easel, 2),
 };
 
 type Name = keyof typeof PAINTERS;
 
-const PALMS = ["palm 0", "palm 1", "palm 2"] as const;
+/** Screen cells for each unit of Pyro and of the bridge. */
+export const scaleOf = ({ width, height, narrow }: Pick<Easel, "width" | "height" | "narrow">) =>
+  Math.min(3.2, (height * 0.47) / 66, (width * (narrow ? 0.98 : 0.56)) / 142);
 
-type Pictures = Map<Name, HTMLCanvasElement>;
-
-/** The world behind the raptor: sky, sun and moon, a volcano, forests, and a meadow. */
+/** The world of Pyro: a canyon full of clouds, and a bridge from each tower to the next. */
 export class Landscape {
   readonly view: View;
-  readonly volcano: Volcano;
+  readonly bridge = new Bridge();
   readonly particles = new Particles();
   private readonly strips = new Strips();
 
@@ -70,14 +50,13 @@ export class Landscape {
   toNight = true;
 
   /** Each picture is painted when it is seen for the first time. */
-  private readonly painted: Pictures = new Map();
+  private readonly painted = new Map<Name, HTMLCanvasElement>();
 
   constructor(
     canvas: HTMLCanvasElement,
     private readonly options: Options,
   ) {
     this.view = new View(canvas, 26);
-    this.volcano = new Volcano(options.volcano);
   }
 
   /** Whole screen pixels for each pixel of the picture, so that each is a perfect square. */
@@ -98,16 +77,14 @@ export class Landscape {
       width,
       height,
       unit: clamp(height / 150, 1, 2.6),
-      ground: height - Math.round(height * 0.1),
+      ground:
+        height -
+        Math.round(Math.min(height * 0.3, 36 * scaleOf({ width, height, narrow: width < 260 }))),
     });
   }
 
   get lights(): Lights {
     return placeLights(this.view, this.view.choose(this.options.lights), this.toNight);
-  }
-
-  get crater(): Place {
-    return this.volcano.crater(this.view, this.picture("mountain"));
   }
 
   /** Brings the colors up to date. */
@@ -135,31 +112,54 @@ export class Landscape {
     return missing !== undefined;
   }
 
-  /** What lies behind the raptor. */
-  drawBehind(time: number, moving: boolean) {
-    const { view } = this;
+  /** How far the left edge has come, in units of the bridge, and where Pyro stands on it. */
+  private wayTo(x: number) {
+    const scale = scaleOf(this.view);
+    const way = Math.round(this.view.offset) / scale;
+
+    return { scale, way, load: way + x / scale };
+  }
+
+  /** How deep the bridge lies below the ground under the place X, in cells. */
+  depthAt(x: number, time: number) {
+    const { scale, load } = this.wayTo(x);
+
+    return this.bridge.depthAt(load, time, load) * scale;
+  }
+
+  /** What lies behind Pyro, who stands at X. */
+  drawBehind(x: number, time: number) {
+    const { view, strips } = this;
+    const { scale, way, load } = this.wayTo(x);
 
     this.light();
     view.context.drawImage(this.picture("sky"), 0, 0);
     drawLights(view, this.lights, time);
-    this.volcano.draw(view, this.picture("mountain"), moving);
-    this.particles.drawStones(view);
 
-    this.strips.draw(view, forestRow(FORESTS.hill));
-    this.strips.draw(view, forestRow(FORESTS.wood));
-
-    drawPalms(
+    strips.draw(view, towerRow(TOWERS.far));
+    drawFall(
       view,
-      PALMS.map((name) => this.picture(name)),
+      Math.round(view.width * view.choose(this.options.fall)),
+      view.height * 0.5,
+      time,
     );
+    strips.draw(view, CLOUDS.back);
+    strips.draw(view, towerRow(TOWERS.hill));
+    strips.draw(view, CLOUDS.middle);
+    strips.draw(view, towerRow(TOWERS.wood));
+    strips.draw(view, CLOUDS.near);
+    strips.draw(view, nearTowers(view, scale));
 
-    this.strips.draw(view, forestRow(FORESTS.near));
-    drawMeadow(view, this.strips);
+    this.bridge.drawBehind(view, way, scale, time, load);
   }
 
-  /** What lies in front of it: the grass around its feet, and all that flies. */
-  drawInFront(x: number, reach: number, time: number) {
-    drawBlades(this.view, x, reach);
-    this.particles.draw(this.view, time);
+  /** What lies in front: the low rope, the nearest clouds, and all that flies. */
+  drawInFront(x: number, time: number) {
+    const { view, strips } = this;
+    const { scale, way, load } = this.wayTo(x);
+
+    this.bridge.drawInFront(view, way, scale, time, load);
+    strips.draw(view, CLOUDS.front);
+    this.particles.draw(view, time);
   }
 }

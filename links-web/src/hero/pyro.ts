@@ -1,9 +1,7 @@
 import { clamp } from "../world/math";
-import type { Landscape } from "../world/landscape";
+import { type Landscape, scaleOf } from "../world/landscape";
 import { drawRaptor } from "../world/raptor";
 import { STEP } from "../world/raptor/leg";
-import type { Place } from "../world/sky";
-import type { Eruption } from "./eruption";
 
 /** How many turns of its legs Pyro makes in a second at full speed, in radians. */
 const PACE = 7.4;
@@ -13,11 +11,8 @@ const TURN = 0.16;
 
 const JUMP_SECONDS = 1 / 1.5;
 
-/** Pyro, who runs through the landscape, stops now and then, and watches the pointer. */
+/** Pyro, who runs over the bridges, stops now and then, and watches the pointer. */
 export class Pyro {
-  /** Where the mouth was in the last picture. */
-  mouth: Place = { x: 0, y: 0 };
-
   private phase = 0;
   private speed = 1;
   private wanted = 1;
@@ -28,6 +23,8 @@ export class Pyro {
   private jaw = 0;
   private scare = 0;
   private steps = 0;
+  /** For how many more seconds it keeps its balance. */
+  private holds = 0;
 
   constructor(private readonly landscape: Landscape) {}
 
@@ -38,9 +35,7 @@ export class Pyro {
   }
 
   get scale() {
-    const { width, height, narrow } = this.landscape.view;
-
-    return Math.min(3.2, (height * 0.47) / 66, (width * (narrow ? 0.98 : 0.56)) / 142);
+    return scaleOf(this.landscape.view);
   }
 
   /** How high above the ground the feet are. */
@@ -62,6 +57,12 @@ export class Pyro {
     if (this.leap <= 0) this.leap = 1;
 
     this.jaw = 1;
+  }
+
+  /** Opens the arms and holds on while the bridge swings. */
+  balance(seconds: number) {
+    this.stopFor(seconds);
+    this.holds = seconds;
   }
 
   /** Stops and ducks, as whoever remembers a falling star would. */
@@ -90,21 +91,22 @@ export class Pyro {
 
     if (this.leap > 0) this.leap -= step / JUMP_SECONDS;
 
+    this.holds = Math.max(0, this.holds - step);
     this.jaw = Math.max(0, this.jaw - step * 1.1);
     this.scare = Math.max(0, this.scare - step / 2.4);
     this.kickDust();
   }
 
   /** POINTER is where the visitor points across the picture, from 0 to 1, if they do. */
-  draw(time: number, still: boolean, eruption: Eruption, pointer: number | undefined) {
+  draw(time: number, still: boolean, pointer: number | undefined) {
     const { view } = this.landscape;
-    const { mood } = eruption;
+    const holdsOn = this.holds > 0;
     const isScared = this.scare > 0;
     const isInAir = this.lift > 0;
 
     let target = 0;
 
-    if (mood.looksBack) target = -1;
+    if (holdsOn) target = Math.sin(time * 4);
     else if (isScared) target = 1.2;
     else if (pointer !== undefined) {
       target = clamp((pointer * view.width - this.x) / (view.width * 0.4), -1, 1);
@@ -116,17 +118,19 @@ export class Pyro {
       phase: this.phase,
       stride: isInAir ? 0.7 : this.speed,
       look: this.look,
-      jaw: mood.hasMouthful ? 0 : Math.max(this.jaw, mood.isProud ? 0.5 : 0),
-      flap: isInAir ? 0.55 + Math.sin(time * 22) * 0.45 : mood.ruffled ? 0.12 : 0,
+      jaw: this.jaw,
+      flap: isInAir
+        ? 0.55 + Math.sin(time * 22) * 0.45
+        : holdsOn
+          ? 0.6 + Math.sin(time * 9) * 0.3
+          : 0,
       blink: time % 3.7 < 0.13,
       sway: time * 1.6,
-      crouch: isScared || mood.isAfraid ? 0.3 : 0,
+      crouch: isScared || holdsOn ? 0.3 : 0,
     };
 
-    const feet = view.ground + 1 - this.lift;
-    const [x, y] = drawRaptor(view.context, this.x, feet, this.scale, pose, { night: view.night });
-
-    this.mouth = { x, y };
+    const feet = view.ground + this.landscape.depthAt(this.x, time) + 1 - this.lift;
+    drawRaptor(view.context, this.x, feet, this.scale, pose, { night: view.night });
   }
 
   private kickDust() {
