@@ -63,6 +63,7 @@ The fonts come with the pages, so no other server hears of a visitor.
 - No cloud drifts by and no star shines behind a title, so words stay clear.
 - The sun or moon, the volcano, and Pyro answer to a click. Where a link covers one of them, its button goes,
   so the keyboard never stops at something that nobody sees.
+- The bubble over Pyro never covers a link.
 - Pyro never carries information that the text does not have.
 
 ## Motion

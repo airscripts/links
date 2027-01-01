@@ -18,14 +18,14 @@ builds the pages, and small TypeScript modules bring them to life.
 | `tests/`, `e2e/` | Checks of the built files, and tests in a real browser |
 
 `src/world/` and much around it began as a copy from [the site](https://github.com/airscripts/site), cut down to
-what is used here. The two are released apart, so a fix in one of them has to be carried to the other by hand.
+what is used here. Only `world/raptor/` is whole, so that Pyro can be compared with the original line by line. The two are released apart, so a fix in one of them has to be carried to the other by hand.
 
 ## How A Page Comes To Life
 
 1. The page works as it arrives: texts, links, and headings are in the HTML.
 2. A script looks for its part of the page and starts, or does nothing when the part is not there.
-3. One clock (`scripts/clock.ts`) gives all drawings the time. A drawing rests while it is out of sight,
-   and stands still for whoever asks for less motion.
+3. One clock (`scripts/clock.ts`) gives all drawings the time. They rest while the page is hidden,
+   and stand still for whoever asks for less motion.
 4. The screen sets the pace (`scripts/rhythm.ts`): 120 pictures a second where it can show them, 60 where
    that is too much work, and never fewer than 30 on purpose. So nothing may count pictures. Move things
    by the seconds that have passed, or by `view.pace`.

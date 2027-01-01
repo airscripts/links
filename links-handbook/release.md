@@ -31,8 +31,16 @@ Dependabot opens pull requests for packages each week and for actions each month
 What the first three need first is in `.github/actions/setup`. Actions are pinned to a commit, so nobody
 can change them from outside.
 
-The deployment needs two secrets of the repository: `CLOUDFLARE_API_TOKEN`, which may only edit Pages, and
-`CLOUDFLARE_ACCOUNT_ID`.
+The last step of the deployment waits until the new version answers at the address of the project. When it does
+not, the run fails and no release appears on GitHub.
+
+## Once, For A New Host
+
+- A Cloudflare Pages project called `links` whose production branch is `main`. With another branch, a
+  deployment would only be a preview.
+- `links.airscript.it` as a custom domain of that project, with a `CNAME` record to its `pages.dev` address.
+- Two secrets of the repository: `CLOUDFLARE_API_TOKEN`, which may only edit Pages, and
+  `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Look After It
 
@@ -55,4 +63,4 @@ Added, Changed, Deprecated, Removed, Fixed, or Security, in words that a visitor
 request that raises the version moves these lines into its section.
 
 A version is a number such as 1.0.1, and its tag is `v1.0.1`. Addresses that were online once keep
-working, through `public/_redirects`.
+working: add `public/_redirects` when the first one moves.

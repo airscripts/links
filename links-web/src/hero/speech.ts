@@ -1,7 +1,7 @@
 /** The bubble above Pyro, and the same words for people who listen to the page. */
 export class Speech {
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private place = { x: 0, y: 0 };
+  private place = { x: 0, y: 0, highest: 0 };
 
   constructor(
     private readonly bubble: HTMLElement,
@@ -13,7 +13,7 @@ export class Speech {
     this.bubble.textContent = text;
     this.bubble.classList.add("on");
     // A longer text needs more room from the edge of the screen.
-    this.moveTo(this.place.x, this.place.y);
+    this.moveTo(this.place.x, this.place.y, this.place.highest);
 
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.bubble.classList.remove("on"), seconds * 1000);
@@ -25,22 +25,14 @@ export class Speech {
     this.say(text, seconds);
   }
 
-  get isTalking() {
-    return this.bubble.classList.contains("on");
-  }
-
-  stop() {
-    clearTimeout(this.timer);
-    this.bubble.classList.remove("on");
-  }
-
-  moveTo(x: number, y: number) {
-    this.place = { x, y };
+  /** Puts the end of the bubble at X and Y. Its upper edge stays below HIGHEST, so it covers no link. */
+  moveTo(x: number, y: number, highest: number) {
+    this.place = { x, y, highest };
 
     const half = this.bubble.offsetWidth / 2 + 8;
     const left = Math.max(half, Math.min(innerWidth - half, x));
 
     this.bubble.style.left = `${left}px`;
-    this.bubble.style.top = `${y}px`;
+    this.bubble.style.top = `${Math.max(y, highest + this.bubble.offsetHeight + 4)}px`;
   }
 }

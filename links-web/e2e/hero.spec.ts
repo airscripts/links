@@ -59,6 +59,27 @@ test("the volcano erupts and calms down again", async ({ page }) => {
 test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
+  test("the picture follows when a late font changes the height of the page", async ({ page }) => {
+    await page.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 900));
+      await route.continue();
+    });
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/projects/");
+    await page.evaluate(() => document.fonts.ready);
+
+    const heights = () =>
+      page.evaluate(() => {
+        const heightOf = (name: string) => document.querySelector(name)!.clientHeight;
+
+        return Math.abs(heightOf(".landscape") - heightOf(".hero"));
+      });
+
+    // The picture ends with a whole pixel of its own, which is two of the screen.
+    await expect.poll(heights).toBeLessThanOrEqual(2);
+  });
+
   test("the picture stands still and the theme changes at once", async ({ page }) => {
     await page.goto("/");
 
@@ -87,4 +108,34 @@ test("what a link covers cannot be reached by the keyboard", async ({ page }) =>
 
   await page.goto("/support/");
   await expect(page.locator("button.light")).toBeVisible();
+});
+
+test("the keyboard keeps its place while the light changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const light = page.locator("button.light");
+
+  await light.press("Enter");
+  await expect(page.locator(theme)).toHaveAttribute("data-theme", "night", { timeout: 9000 });
+  await expect(light).toBeFocused();
+});
+
+test("the bubble over Pyro covers no link", async ({ page }) => {
+  for (const [width, height] of [
+    [390, 780],
+    [412, 892],
+    [768, 1024],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/projects/");
+    await page.locator("button.pyro").press("Enter");
+    await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
+    await page.waitForTimeout(400);
+
+    const bubble = (await page.locator(".bubble").boundingBox())!;
+    const links = (await page.locator(".rows").boundingBox())!;
+
+    expect(bubble.y, `${width}px`).toBeGreaterThanOrEqual(links.y + links.height);
+  }
 });

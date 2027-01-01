@@ -1,11 +1,11 @@
 import { oval, rounded, tube } from "./shapes";
-import { CENTER, FEET, type Material, type SpritePart } from "./sprite";
+import { CENTER, FEET, type SpritePart } from "./sprite";
 
 const X = CENTER;
 const Y = FEET;
 
-/** One feather of MATERIAL that bends in the wind, with its quill down. */
-export const feather = (material: Material = "body"): SpritePart[] => {
+/** One feather that bends in the wind, with its quill down. */
+export const feather = (): SpritePart[] => {
   const shaft = tube([
     [X - 7, Y, 0.8],
     [X - 3, Y - 8, 0.8],
@@ -34,9 +34,9 @@ export const feather = (material: Material = "body"): SpritePart[] => {
   });
 
   return [
-    { material, group: "vane", shape: vane },
+    { material: "body", group: "vane", shape: vane },
     {
-      material: material === "gold" ? "white" : "gold",
+      material: "gold",
       group: "vane",
       within: true,
       shape: oval(X + 8, Y - 22, 6, 6),

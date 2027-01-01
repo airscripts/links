@@ -104,3 +104,16 @@
 .actions {
   margin-top: 1.5rem;
 }
+
+/* On the narrowest phones a text still fits in one line, and every row keeps its height. */
+@media (max-width: 24em) {
+  .row {
+    column-gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .row span {
+    font-size: 0.71875rem;
+    letter-spacing: -0.045em;
+  }
+}

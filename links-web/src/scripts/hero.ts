@@ -92,7 +92,8 @@ export function startHero() {
     const { cell } = view;
     const isBehindLinks = isIn(linksArea, x + width / 2, y + height / 2);
 
-    button.hidden = isBehindLinks;
+    // Whoever stands on it with the keyboard keeps their place while the light changes.
+    button.hidden = isBehindLinks && button !== document.activeElement;
     button.style.left = `${x * cell}px`;
     button.style.top = `${y * cell}px`;
     button.style.width = `${width * cell}px`;
@@ -112,7 +113,15 @@ export function startHero() {
     place(lightButton, light.x - size / 2, light.y - size / 2, size, size);
     place(volcanoButton, crater.x - 30 * unit, top, 60 * unit, high);
     place(pyroButton, x - 26 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
-    speech.moveTo((x + 30 * scale) * cell, (ground - 73 * scale - pyro.lift) * cell);
+
+    const mouth = x + 30 * scale;
+    const isBelowLinks = linksArea && mouth > linksArea.left && mouth < linksArea.right;
+
+    speech.moveTo(
+      mouth * cell,
+      (ground - 73 * scale - pyro.lift) * cell,
+      isBelowLinks ? linksArea!.bottom * cell : 0,
+    );
   };
 
   /** Where ELEMENT stands in the picture, with ROOM around it. */
@@ -129,10 +138,15 @@ export function startHero() {
     };
   };
 
+  let drawStill = () => {};
+
   const measure = () => {
     view.title = areaOf(title, STAR);
 
     if (links) linksArea = areaOf(links);
+
+    // A font that comes late changes the height of the page, and a still picture has to follow.
+    if (isCalm()) drawStill();
   };
 
   const draw = ({ time, step, still }: Frame) => {
@@ -166,12 +180,13 @@ export function startHero() {
     placeButtons();
   };
 
-  let drawStill = () => {};
-
   // Each picture is a task of its own, or a slow phone would stand still while the page opens.
   const open = async () => {
     landscape.fit(cellSize());
-    new ResizeObserver(measure).observe(hero);
+
+    const sizes = new ResizeObserver(measure);
+
+    for (const element of [hero, title, links]) if (element) sizes.observe(element);
 
     while (landscape.warm()) await breathe();
 

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { IS_OFFLINE } from "../offline/switch";
+import { shelves } from "../src/data/shelves";
 
 test.skip(!IS_OFFLINE, "The pages are switched to work with a connection only.");
 test.use({ serviceWorkers: "allow" });
@@ -17,7 +18,7 @@ test("every page opens without a connection", async ({ page, context }) => {
   await visit(page);
   await context.setOffline(true);
 
-  for (const path of ["/", "/projects/", "/social/", "/writing/", "/contact/", "/support/"]) {
+  for (const path of ["/", ...shelves.map(({ slug }) => `/${slug}/`)]) {
     const errors: string[] = [];
 
     page.on("pageerror", ({ message }) => errors.push(message));

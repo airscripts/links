@@ -55,3 +55,19 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Only the production branch of the project answers here, so a mere preview fails.
+      - name: Wait For The New Version
+        run: |
+          version=$(grep -o 'releases/tag/v[0-9.]*' dist/index.html | head -n 1)
+
+          for _ in $(seq 20); do
+            if curl -fsS "$ADDRESS" | grep -qF "$version\""; then exit 0; fi
+            sleep 6
+          done
+
+          echo "$ADDRESS does not show $version." >&2
+          exit 1
+
+        env:
+          ADDRESS: https://links-458.pages.dev/

@@ -8,8 +8,9 @@ const TOLD = 2000;
 export function startMail() {
   const button = document.querySelector<HTMLButtonElement>("[data-mail]");
   const hint = button?.querySelector("span");
+  const status = button?.parentElement?.querySelector('[role="status"]');
 
-  if (!button || !hint) return;
+  if (!button || !hint || !status) return;
 
   const text = hint.textContent!;
 
@@ -28,12 +29,18 @@ export function startMail() {
     try {
       await navigator.clipboard.writeText(address);
     } catch {
-      // Without the clipboard, the mail app still has the address.
+      // Whoever has no mail app either can read it here.
+      hint.textContent = address;
+      status.textContent = address;
       return;
     }
 
     hint.textContent = "Address copied";
+    status.textContent = "Address copied";
     clearTimeout(telling);
-    telling = window.setTimeout(() => (hint.textContent = text), TOLD);
+    telling = window.setTimeout(() => {
+      hint.textContent = text;
+      status.textContent = "";
+    }, TOLD);
   });
 }

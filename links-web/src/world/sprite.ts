@@ -1,24 +1,17 @@
 import { type Color, pack, parse, tint } from "./color";
 import type { Shape } from "./shapes";
-import { createCanvas, stamp } from "./stamp";
+import { stamp } from "./stamp";
 
 /** Each material: five tones from light to dark, then the outline. */
 const MATERIALS = {
   body: ["#ffb3d3", "#ff7fb3", "#ff5c9f", "#e04088", "#b52a75", "#5c1350"],
   gold: ["#fff6c4", "#ffe682", "#ffd447", "#ffb52e", "#e88a22", "#7a3012"],
-  bronze: ["#ffdcb0", "#e8a468", "#c97a42", "#9e552e", "#743a24", "#35160f"],
-  silver: ["#ffffff", "#e6ecf5", "#bcc7da", "#8d99b5", "#65708f", "#262b47"],
-  platinum: ["#ffffff", "#d9fff8", "#9deee6", "#5fc3cc", "#3f8fa8", "#173f5c"],
   fire: ["#ffd077", "#ffae42", "#ff8c2b", "#e8651f", "#bd4520", "#6b2014"],
   dark: ["#3a2466", "#2b1a50", "#1d1238", "#1d1238", "#120726", "#120726"],
   white: ["#ffffff", "#ffffff", "#ffffff", "#f3e8f5", "#dccbe6", "#1d1238"],
   shell: ["#ffffff", "#fff6ee", "#ffeadf", "#f7cfd6", "#d9a3c4", "#5a2a6e"],
   stone: ["#f3dcf0", "#cfaed8", "#a883bd", "#7f5c9c", "#5d3f7c", "#2a1350"],
-  leaf: ["#d6f5a8", "#93d977", "#54b56a", "#2f8a68", "#1f625c", "#123a45"],
-  ice: ["#ffffff", "#d4f3ff", "#9fdcf7", "#63b4e6", "#3b82c4", "#16366e"],
-  crystal: ["#ffffff", "#f3d0ff", "#d68bff", "#a54fe0", "#7a2fb8", "#33105c"],
   wing: ["#d3a6ee", "#a673dd", "#7d4cc4", "#5f36a4", "#452585", "#1c0c42"],
-  twig: ["#e0a05a", "#c27a38", "#9a5828", "#74401f", "#522b18", "#2e1510"],
 } as const;
 
 export type Material = keyof typeof MATERIALS;
@@ -46,12 +39,6 @@ export interface SpritePart {
   group: string;
   /** Whether it is painted only on what its group already covers, like a spot on a shell. */
   within?: boolean;
-}
-
-interface Look {
-  night?: number;
-  /** Whether parts are outlined, and not only shaded, where another one lies over them. */
-  detail?: boolean;
 }
 
 type Tones = readonly number[];
@@ -84,7 +71,7 @@ export function drawSprite(
   x: number,
   ground: number,
   scale: number,
-  { night = 0, detail = scale > 1 }: Look = {},
+  night = 0,
 ) {
   const width = Math.ceil((WIDTH + ROOM * 2) * scale);
   const height = Math.ceil((HEIGHT + ROOM) * scale);
@@ -172,9 +159,7 @@ export function drawSprite(
     const isCovered = around.some((next) => groups[next]! > groups[at]!);
     const isPlain = material === "white" || material === "dark";
 
-    if (isCovered && !isPlain && (detail || scale > 0.55)) {
-      return colors[material][detail ? OUTLINE : 4]!;
-    }
+    if (isCovered && !isPlain) return colors[material][OUTLINE]!;
 
     return colors[material][toneAt(at)]!;
   };
@@ -187,42 +172,4 @@ export function drawSprite(
   }
 
   stamp(context, image, x - width / 2, ground - (FEET + ROOM) * scale);
-}
-
-/** Sprites that never change are painted once for each size and light, and then only copied. */
-export class PaintedSprites {
-  private readonly pictures = new Map<readonly SpritePart[], HTMLCanvasElement>();
-  private look = "";
-
-  draw(
-    context: CanvasRenderingContext2D,
-    parts: readonly SpritePart[],
-    x: number,
-    ground: number,
-    scale: number,
-    night: number,
-  ) {
-    const look = `${scale} ${night}`;
-
-    if (look !== this.look) {
-      this.look = look;
-      this.pictures.clear();
-    }
-
-    let picture = this.pictures.get(parts);
-
-    const feet = Math.ceil((FEET + ROOM) * scale);
-
-    if (!picture) {
-      const wide = Math.ceil((WIDTH + ROOM * 2) * scale);
-      const high = Math.ceil((HEIGHT + ROOM) * scale);
-      const inner = createCanvas(wide, high);
-
-      drawSprite(inner, parts, wide / 2, feet, scale, { night });
-      picture = inner.canvas;
-      this.pictures.set(parts, picture);
-    }
-
-    context.drawImage(picture, Math.round(x - picture.width / 2), Math.round(ground - feet));
-  }
 }

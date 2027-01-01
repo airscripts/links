@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const PAGES = ["/", "/projects/", "/contact/", "/offline/", "/not-here/"];
+import { shelves } from "../src/data/shelves";
+
+const KINDS = shelves.map(({ slug }) => `/${slug}/`);
+const PAGES = ["/", ...KINDS, "/offline/", "/not-here/"];
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560];
 
 for (const path of PAGES) {
@@ -72,14 +75,18 @@ test("tiles share one size and so do rows, whatever they hold", async ({ page })
 });
 
 test("a row is as high on every page", async ({ page }) => {
-  const sizes = new Set<string>();
+  for (const width of [320, 360, 390, 1280]) {
+    const sizes = new Set<string>();
 
-  for (const path of ["/projects/", "/social/", "/writing/", "/contact/", "/support/"]) {
-    await page.goto(path);
-    (await sizesOf(page, ".row")).forEach((size) => sizes.add(size));
+    await page.setViewportSize({ width, height: 800 });
+
+    for (const path of KINDS) {
+      await page.goto(path);
+      (await sizesOf(page, ".row")).forEach((size) => sizes.add(size));
+    }
+
+    expect([...sizes], `${width}px`).toHaveLength(1);
   }
-
-  expect([...sizes]).toHaveLength(1);
 });
 
 test("no line of tiles has a hole", async ({ page }) => {

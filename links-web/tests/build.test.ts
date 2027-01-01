@@ -3,6 +3,9 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 
 import { IS_OFFLINE } from "../offline/switch";
+import { shelves } from "../src/data/shelves";
+
+const paths = ["", ...shelves.map(({ slug }) => `${slug}/`)];
 
 const read = (path: string) => readFileSync(`dist/${path}`, "utf8");
 
@@ -43,6 +46,12 @@ test("the manifest names pictures that are there, in the size it says", () => {
       expect(`${file.readUInt32BE(16)}x${file.readUInt32BE(20)}`, src).toBe(sizes);
     }
   }
+});
+
+test("the installed app is never taken for the site", () => {
+  const { name, short_name: short } = JSON.parse(read("images/site.webmanifest"));
+
+  expect([name, short]).toEqual(["Airscript Links", "Links"]);
 });
 
 test("the footer names the version of the site", () => {
@@ -121,14 +130,12 @@ test("a shared link shows a title, a text, and a picture of the size it promises
   }
 });
 
-const shelves = ["projects", "social", "writing", "contact", "support"];
-
 test("search engines and assistants find every page, and who this is", () => {
   const home = "https://links.airscript.it";
 
   expect(read("robots.txt")).toContain(`Sitemap: ${home}/sitemap-index.xml`);
 
-  for (const path of ["", ...shelves.map((slug) => `${slug}/`)]) {
+  for (const path of paths) {
     const html = read(`${path}index.html`);
 
     expect(read("sitemap-0.xml")).toContain(`<loc>${home}/${path}</loc>`);
@@ -155,7 +162,7 @@ test("search engines and assistants find every page, and who this is", () => {
 test("every page has a title, a text, and a picture of its own for shared links", () => {
   const seen = { titles: new Set(), texts: new Set(), pictures: new Set() };
 
-  for (const path of ["", ...shelves.map((slug) => `${slug}/`)]) {
+  for (const path of paths) {
     const html = read(`${path}index.html`);
     const picture = `images/share/${path.slice(0, -1) || "home"}.png`;
 
@@ -167,7 +174,7 @@ test("every page has a title, a text, and a picture of its own for shared links"
   }
 
   for (const [kind, values] of Object.entries(seen)) {
-    expect(values.size, kind).toBe(shelves.length + 1);
+    expect(values.size, kind).toBe(paths.length);
     expect(values, kind).not.toContain(undefined);
   }
 });

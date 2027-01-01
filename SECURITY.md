@@ -6,4 +6,5 @@
 | 1.x     | :white_check_mark: |
 
 ## Reporting a Vulnerability
-To report a vulnerability, open an [issue](https://github.com/airscripts/links/issues/new/choose).
+Please do not open a public issue for it. Write in private, in one of the ways on the
+[contact page](https://links.airscript.it/contact/).

@@ -49,12 +49,10 @@ export function setSunset(turn: Sunset) {
   sunset = turn;
 }
 
+/** Changes to the other light and keeps it as the visitor's choice. */
 export function toggleTheme() {
-  chooseTheme(wanted === "night" ? "day" : "night");
-}
+  const theme = wanted === "night" ? "day" : "night";
 
-/** Changes to THEME and keeps it as the visitor's choice. */
-export function chooseTheme(theme: Theme) {
   wanted = theme;
   remember(theme);
 

@@ -49,7 +49,7 @@ export class Reach {
 
 /** A row of the land that moves by. What is seen stays painted, and only the columns that come into
  * sight are new. The canvas is a ring: each new column takes the place of one that has left. */
-export class Strip {
+class Strip {
   private readonly context: CanvasRenderingContext2D;
   private readonly wide: number;
   private readonly held: Reach;

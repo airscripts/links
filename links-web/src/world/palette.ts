@@ -15,7 +15,7 @@ const DAWN = {
 };
 
 type Name = keyof typeof DAWN;
-export type Tones = Record<Name, string>;
+type Tones = Record<Name, string>;
 
 const DUSK: Tones = {
   top: "#4a2391",
@@ -31,7 +31,7 @@ const DUSK: Tones = {
   sun: "#ffd98a",
 };
 
-export const NIGHT: Tones = {
+const NIGHT: Tones = {
   top: "#0e0522",
   mid: "#2a1259",
   low: "#6a34a8",

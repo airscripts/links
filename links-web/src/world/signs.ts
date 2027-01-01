@@ -135,5 +135,5 @@ export function paintSign(canvas: HTMLCanvasElement, sign: Sign, night: number) 
   canvas.width = SIZE;
   canvas.height = SIZE;
 
-  drawSprite(canvas.getContext("2d")!, SIGNS[sign], SIZE / 2, SIZE - 1, 1.5, { night });
+  drawSprite(canvas.getContext("2d")!, SIGNS[sign], SIZE / 2, SIZE - 1, 1.5, night);
 }

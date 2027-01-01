@@ -24,7 +24,7 @@ const { name, text, url, isProfile } = entry;
   ) : (
     <button class="row" type="button" data-mail>
       <b>{name}</b>
-      <span aria-live="polite">{text}</span>
+      <span>{text}</span>
 
       <svg viewBox="0 0 11 11" aria-hidden="true">
         <path
@@ -34,4 +34,6 @@ const { name, text, url, isProfile } = entry;
       </svg>
     </button>
   )}
+
+  {!url && <p class="hide" role="status" />}
 </li>

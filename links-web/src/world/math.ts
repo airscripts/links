@@ -18,7 +18,7 @@ export const fraction = (value: number) => value - Math.floor(value);
 /** The same number between 0 and 1 for the same SEED, so a landscape looks alike at each visit. */
 export const noise = (seed: number) => fraction(Math.sin(seed * 127.1) * 43758.5453);
 
-export type Four = readonly [number, number, number, number];
+type Four = readonly [number, number, number, number];
 
 /** A smooth curve between the two middle values. */
 export function spline([before, from, to, after]: Four, t: number): number {

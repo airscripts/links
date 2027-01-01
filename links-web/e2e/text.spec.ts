@@ -50,6 +50,12 @@ for (const path of ["/", "/projects/", "/contact/", "/not-here/"]) {
     for (const size of SIZES) {
       await page.setViewportSize(size);
       expect(await cutOff(page), `${size.width}px`).toEqual([]);
+
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+
+      expect(over, `${size.width}px`).toBeLessThanOrEqual(0);
     }
   });
 }

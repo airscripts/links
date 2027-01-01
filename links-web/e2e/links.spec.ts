@@ -42,6 +42,19 @@ test("the address for email is in no page, and comes when somebody asks for it",
   await expect(email).toContainText("Opens your mail app");
 });
 
+test("the address for email can be read where it cannot be copied", async ({ page }) => {
+  await page.route("mailto:*", (route) => route.abort());
+  await page.goto("/contact/");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+
+  await page.getByRole("button", { name: /^Email/ }).click();
+  await expect(page.locator("[data-mail] span")).toHaveText(/^\S+@airscript\.it$/);
+  await expect(page.locator(".rows [role=status]")).toHaveText(/^\S+@airscript\.it$/);
+});
+
 test("without scripts every link works, and the email says what it needs", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -84,6 +97,17 @@ const readLog = (page: Page) => page.evaluate(() => (window as unknown as { log:
 test.describe("the button to share", () => {
   const share = (page: Page) => page.getByRole("button", { name: "Share This Page" });
   const told = (page: Page) => page.locator("#told");
+
+  test("answers right below itself, on a very wide screen too", async ({ page }) => {
+    await prepareShare(page, "none");
+    await page.setViewportSize({ width: 3440, height: 900 });
+    await page.goto("/");
+    await share(page).click();
+
+    const [button, answer] = [await share(page).boundingBox(), await told(page).boundingBox()];
+
+    expect(Math.abs(button!.x - answer!.x)).toBeLessThan(200);
+  });
 
   test("hands the page to the system", async ({ page }) => {
     await prepareShare(page, "accepts");

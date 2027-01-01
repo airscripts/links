@@ -1,5 +1,5 @@
 /**
- * Draws the mask of the pixel curtain, which falls between two pages and over the menu. The file
+ * Draws the mask of the pixel curtain, which falls between two pages. The file
  * holds all frames one below the other: the first is empty, the last is full. Run it with
  * `pnpm curtain` after a change here.
  */
