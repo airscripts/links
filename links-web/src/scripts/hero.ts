@@ -12,7 +12,7 @@ const HELLOS = [
   "LGTM.",
   "Rawr, politely.",
   "I have feathers. Deal with it.",
-  "Every link holds. I checked.",
+  "Best seat in the valley.",
 ];
 
 /** How long the sky takes from day to night, in seconds. */
@@ -39,11 +39,11 @@ export function startHero() {
   const title = hero?.querySelector("header");
   const links = hero?.querySelector("ul");
   const lightButton = find<HTMLButtonElement>("light");
-  const bridgeButton = find<HTMLButtonElement>("bridge");
+  const longneckButton = find<HTMLButtonElement>("longneck");
   const pyroButton = find<HTMLButtonElement>("pyro");
 
   if (!hero || !canvas || !bubble || !status || !title) return;
-  if (!lightButton || !bridgeButton || !pyroButton) return;
+  if (!lightButton || !longneckButton || !pyroButton) return;
 
   const landscape = new Landscape(canvas, {
     lights: { wide: 0.27, narrow: 0.56 },
@@ -100,13 +100,19 @@ export function startHero() {
   /** The things to click are drawn, so invisible buttons follow them, and go while a link covers them. */
   const placeButtons = () => {
     const { cell, ground } = view;
-    const { lights } = landscape;
+    const { lights, face } = landscape;
     const { x, scale } = pyro;
     const light = goal === 1 ? lights.moon : lights.sun;
     const size = Math.max(60 / cell, lights.radius * 2.4);
 
     place(lightButton, light.x - size / 2, light.y - size / 2, size, size);
-    place(bridgeButton, x - 50 * scale, ground, 100 * scale, Math.max(44 / cell, 16 * scale));
+    place(
+      longneckButton,
+      face.left,
+      face.top,
+      Math.max(44 / cell, Math.min(view.width, face.right) - face.left),
+      Math.max(44 / cell, face.bottom - face.top),
+    );
     place(pyroButton, x - 26 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
 
     speech.moveTo(
@@ -158,19 +164,19 @@ export function startHero() {
     view.follow(step);
 
     if (still) {
-      landscape.bridge.swing = 0;
+      landscape.longneck.rest();
       pyro.rest();
     } else {
-      landscape.bridge.swing = Math.max(0, landscape.bridge.swing - step / 3.2);
+      landscape.update(step);
       shootStar(step);
-      pyro.update(time, step);
+      pyro.update(step);
     }
 
     const watched = time - pointer.at < ATTENTION ? pointer.x : undefined;
 
-    landscape.drawBehind(pyro.x, time);
+    landscape.drawBehind(time);
     pyro.draw(time, still, watched);
-    landscape.drawInFront(pyro.x, time);
+    landscape.drawInFront(time);
     placeButtons();
   };
 
@@ -228,12 +234,11 @@ export function startHero() {
     particles.burst(pyro.x, view.ground - 20 * view.unit);
   });
 
-  bridgeButton.addEventListener("click", () => {
-    speech.answer("Whoa. Who did that?", 2.8);
+  longneckButton.addEventListener("click", () => {
+    speech.answer("It likes you.", 2.8);
 
     if (isCalm()) return;
 
-    landscape.bridge.swing = 1;
-    pyro.balance(2.8);
+    landscape.longneck.raise(2.8);
   });
 }

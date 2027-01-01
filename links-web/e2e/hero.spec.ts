@@ -47,12 +47,12 @@ test("less motion during a sunset ends it at once", async ({ page }) => {
   await expect(page.locator(theme)).toHaveAttribute("data-theme", "night", { timeout: 1500 });
 });
 
-test("the bridge swings, and Pyro asks who did that", async ({ page }) => {
+test("the long-neck looks up when one calls it", async ({ page }) => {
   // A page with few rows, where nothing stands in front of it.
   await page.goto("/support/");
-  await page.getByRole("button", { name: "Shake The Bridge" }).press("Enter");
+  await page.getByRole("button", { name: "Call The Long-Neck" }).press("Enter");
 
-  await expect(page.getByRole("status").last()).toHaveText("Whoa. Who did that?");
+  await expect(page.getByRole("status").last()).toHaveText("It likes you.");
   await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
 });
 

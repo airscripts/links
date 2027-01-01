@@ -10,8 +10,8 @@ All notable changes to Links are documented here using
 
 ### Added
 
-- A landscape of its own: Pyro crosses rope bridges between towers of stone, over a sea of clouds.
-- A click on the bridge shakes it, and Pyro has to keep its balance.
+- A landscape of its own: Pyro rides through a valley on the back of a long-neck.
+- A click on the long-neck makes it raise its head.
 
 ### Changed
 
