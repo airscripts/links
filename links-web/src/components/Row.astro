@@ -1,0 +1,39 @@
+---
+import type { Entry } from "../data/shelves";
+import Away from "./Away.astro";
+
+interface Props {
+  entry: Entry;
+}
+
+const { entry } = Astro.props;
+const { name, text, url, isProfile } = entry;
+---
+
+{/* A link, or the button that knows the address for email. Both look the same. */}
+<li hidden={!url}>
+  {url ? (
+    <Away class="row" href={url} rel={isProfile ? "me" : undefined}>
+      <b>{name}</b>
+      <span>{text}</span>
+
+      <svg viewBox="0 0 11 11" aria-hidden="true">
+        <path d="M3 1h7v7h-2v-3h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h1v-1h1v-1h-3z" />
+      </svg>
+    </Away>
+  ) : (
+    <button class="row" type="button" data-mail>
+      <b>{name}</b>
+      <span>{text}</span>
+
+      <svg viewBox="0 0 11 11" aria-hidden="true">
+        <path
+          d="M0 2h11v7h-11zM2 4v1h1v1h1v1h3v-1h1v-1h1v-1h-1v1h-1v1h-3v-1h-1v-1z"
+          fill-rule="evenodd"
+        />
+      </svg>
+    </button>
+  )}
+
+  {!url && <p class="hide" role="status" />}
+</li>

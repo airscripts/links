@@ -1,0 +1,76 @@
+---
+import "../styles/rows.css";
+
+import Landscape from "../components/Landscape.astro";
+import Row from "../components/Row.astro";
+import { type Shelf, shelves } from "../data/shelves";
+import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  shelf: Shelf;
+}
+
+export const getStaticPaths = () =>
+  shelves.map((shelf) => ({ params: { shelf: shelf.slug }, props: { shelf } }));
+
+const { shelf } = Astro.props;
+const { slug, name, text, sign, picture, entries } = shelf;
+const open = entries.filter(({ url }) => url);
+
+/** The same list for search engines and assistants. */
+const list = {
+  "@type": "CollectionPage",
+  name: `${site.title} | ${name}`,
+  mainEntity: {
+    "@type": "ItemList",
+    itemListElement: open.map(({ name, url }, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name,
+      url,
+    })),
+  },
+};
+
+const description = `${text} ${entries.map(({ name }) => name).join(", ")}.`;
+---
+
+<Base title={name} description={description} picture={slug} seen={picture} facts={list}>
+  <Landscape>
+    <header class="top">
+      <a class="back" href="/" aria-label="All Links">
+        <svg viewBox="0 0 11 11" aria-hidden="true">
+          <path d="M4 1h2v2h-1v1h-1v1h6v2h-6v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1v-1h1z" />
+        </svg>
+      </a>
+
+      <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+
+      <div>
+        <h1>{name}</h1>
+        <p>{text}</p>
+      </div>
+    </header>
+
+    <ul class="rows">
+      {entries.map((entry) => (
+        <Row entry={entry} />
+      ))}
+    </ul>
+
+    <noscript>
+      {entries.length > open.length && (
+        <p class="note">Email needs scripts, which hide it from spam.</p>
+      )}
+    </noscript>
+  </Landscape>
+</Base>
+
+<script>
+  import { startMail } from "../scripts/mail";
+  import { startSigns } from "../scripts/signs";
+
+  startSigns();
+  startMail();
+</script>

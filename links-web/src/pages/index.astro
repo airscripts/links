@@ -1,0 +1,65 @@
+---
+import "../styles/tiles.css";
+
+import Away from "../components/Away.astro";
+import Landscape from "../components/Landscape.astro";
+import { shelves } from "../data/shelves";
+import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+
+const profiles = shelves.flatMap(({ entries }) => entries.filter(({ isProfile }) => isProfile));
+
+/** How search engines and assistants learn who this is. */
+const person = {
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person",
+    name: "Francesco",
+    alternateName: site.title,
+    url: site.home,
+    image: new URL("/images/portrait.png", Astro.site).href,
+    jobTitle: ["Chief Technology Officer", "AI Engineer"],
+    sameAs: [...new Set(profiles.map(({ url }) => url))],
+  },
+};
+---
+
+<Base facts={person}>
+  <Landscape>
+    <header class="me">
+      <img
+        src="/images/portrait.png"
+        alt="Francesco, drawn in the colors of dawn"
+        width="96"
+        height="96"
+      />
+
+      <h1>{site.title}</h1>
+      <p>{site.headline}</p>
+    </header>
+
+    <ul class="tiles">
+      <li>
+        <Away class="tile" href={site.home}>
+          <canvas data-sign="house" width="48" height="48" aria-hidden="true"></canvas>
+          Website
+        </Away>
+      </li>
+
+      {shelves.map(({ slug, name, sign }) => (
+        <li>
+          <a class="tile" href={`/${slug}/`}>
+            <canvas data-sign={sign} width="48" height="48" aria-hidden="true"></canvas>
+            {name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Landscape>
+</Base>
+
+<script>
+  import { startSigns } from "../scripts/signs";
+
+  startSigns();
+</script>

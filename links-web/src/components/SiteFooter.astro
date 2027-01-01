@@ -1,0 +1,33 @@
+---
+import "../styles/footer.css";
+
+import { version } from "../../package.json";
+import { site } from "../data/site";
+import Away from "./Away.astro";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <button class="button" type="button" data-install hidden>
+      Install My Links
+    </button>
+
+    <p>
+      &copy; {year} Made With Claws By <Away href={site.home}>Airscript</Away>
+    </p>
+
+    <p class="facts">
+      <span>No Cookies</span>
+      <Away href={site.source}>Source Code</Away>
+      <Away href={`${site.source}/releases/tag/v${version}`}>v{version}</Away>
+    </p>
+  </div>
+</footer>
+
+<script>
+  import { startInstall } from "../scripts/install";
+
+  startInstall();
+</script>
