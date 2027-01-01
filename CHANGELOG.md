@@ -6,6 +6,12 @@ All notable changes to Links are documented here using
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
+### Changed
+
+- The installed app is called Airscript Links below its icon, too.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added
@@ -16,5 +22,6 @@ All notable changes to Links are documented here using
 - Day and night over a landscape with Pyro, a pyroraptor that greets, runs, and steals fire.
 - The pages work without a connection after one visit, and can be installed.
 
-[Unreleased]: https://github.com/airscripts/links/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/airscripts/links/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/airscripts/links/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/airscripts/links/releases/tag/v1.0.0
