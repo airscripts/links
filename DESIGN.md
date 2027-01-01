@@ -72,6 +72,7 @@ The fonts come with the pages, so no other server hears of a visitor.
 ## Motion
 
 - Motion gives life, and never blocks a click.
+- What a finger touches goes down two pixels, in place of the colored box that browsers lay over it.
 - The sun and the moon trade places, and the page follows once the light has changed.
 - Pages change behind a curtain of falling pixels, where the browser can do that.
 - Whoever asks for less motion gets still pictures, no curtain, and answers at once.
