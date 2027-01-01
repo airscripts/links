@@ -61,8 +61,11 @@ The fonts come with the pages, so no other server hears of a visitor.
 ## The Landscape
 
 - No cloud drifts by and no star shines behind a title, so words stay clear.
-- The sun or moon, the volcano, and Pyro answer to a click. Where a link covers one of them, its button goes,
+- The sun or moon, the bridge, and Pyro answer to a click. Where a link covers one of them, its button goes,
   so the keyboard never stops at something that nobody sees.
+- **The bridges** are this site's own place in the world of Pyro: a bridge links two sides. Near towers carry
+  them, and far ones stand in the clouds. The planks give way below the feet, and the low rope in front hides
+  little of Pyro.
 - The bubble over Pyro never covers a link.
 - Pyro never carries information that the text does not have.
 

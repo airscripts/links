@@ -12,7 +12,7 @@ builds the pages, and small TypeScript modules bring them to life.
 | `src/styles/` | The styles. `global.css` holds the values that all others use |
 | `src/scripts/` | What starts in the browser, one module for each part of a page |
 | `src/world/` | The tools for pixel drawings, the landscape, the signs, and Pyro |
-| `src/hero/` | What Pyro and the volcano do |
+| `src/hero/` | What Pyro does |
 | `scripts/` | Tools that make files: icons, shared pictures, the curtain, the offline worker |
 | `offline/` | What answers in the browser when there is no connection |
 | `tests/`, `e2e/` | Checks of the built files, and tests in a real browser |

@@ -6,6 +6,21 @@ All notable changes to Links are documented here using
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
+### Added
+
+- A landscape of its own: Pyro crosses rope bridges between towers of stone, over a sea of clouds.
+- A click on the bridge shakes it, and Pyro has to keep its balance.
+
+### Changed
+
+- What one touches goes down a little, in place of the colored box that browsers lay over it.
+
+### Removed
+
+- The volcano, which stays at www.airscript.it.
+
 ## [1.0.1] - 2027-01-01
 
 ### Changed
@@ -22,6 +37,7 @@ All notable changes to Links are documented here using
 - Day and night over a landscape with Pyro, a pyroraptor that greets, runs, and steals fire.
 - The pages work without a connection after one visit, and can be installed.
 
-[Unreleased]: https://github.com/airscripts/links/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/airscripts/links/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/airscripts/links/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/airscripts/links/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/airscripts/links/releases/tag/v1.0.0

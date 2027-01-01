@@ -47,13 +47,25 @@ test("less motion during a sunset ends it at once", async ({ page }) => {
   await expect(page.locator(theme)).toHaveAttribute("data-theme", "night", { timeout: 1500 });
 });
 
-test("the volcano erupts and calms down again", async ({ page }) => {
+test("the bridge swings, and Pyro asks who did that", async ({ page }) => {
   // A page with few rows, where nothing stands in front of it.
   await page.goto("/support/");
-  await page.getByRole("button", { name: "Wake The Volcano" }).press("Enter");
+  await page.getByRole("button", { name: "Shake The Bridge" }).press("Enter");
 
-  await expect(page.getByRole("status").last()).toHaveText(/fire thief/, { timeout: 15_000 });
-  await expect(page.locator(".bubble")).toHaveText("Worth it.", { timeout: 15_000 });
+  await expect(page.getByRole("status").last()).toHaveText("Whoa. Who did that?");
+  await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
+});
+
+test("no browser lays a colored box over what one touches", async ({ page }) => {
+  await page.goto("/");
+
+  const color = await page
+    .locator(".tile")
+    .first()
+    .evaluate((tile) => getComputedStyle(tile).getPropertyValue("-webkit-tap-highlight-color"));
+
+  // Only some browsers know this at all.
+  expect(["", "rgba(0, 0, 0, 0)"]).toContain(color);
 });
 
 test.describe("with less motion", () => {

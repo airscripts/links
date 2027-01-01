@@ -11,7 +11,7 @@ landscape where Pyro walks. [PRODUCT.md](PRODUCT.md) holds the principles, [DESI
 | `links-web/` | The Astro project, with its tests and tools. All `pnpm` commands run here |
 | `links-web/src/data/` | Every link and text |
 | `links-web/src/world/` | Pixel drawings, the landscape, the signs, and Pyro |
-| `links-web/src/hero/` | What Pyro and the volcano do |
+| `links-web/src/hero/` | What Pyro does |
 | `links-assets/` | The logo: `links-assets/brand/svg/` holds the sources, and `links-assets/brand/png/` the exports |
 | `links-handbook/` | Architecture, development, content, release |
 
