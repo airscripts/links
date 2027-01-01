@@ -122,20 +122,43 @@ test("the keyboard keeps its place while the light changes", async ({ page }) =>
 });
 
 test("the bubble over Pyro covers no link", async ({ page }) => {
+  test.slow();
+
   for (const [width, height] of [
+    [320, 640],
     [390, 780],
-    [412, 892],
     [768, 1024],
+    [667, 375],
+    [844, 390],
+    [932, 430],
+    [1280, 800],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto("/projects/");
-    await page.locator("button.pyro").press("Enter");
-    await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
-    await page.waitForTimeout(400);
 
-    const bubble = (await page.locator(".bubble").boundingBox())!;
-    const links = (await page.locator(".rows").boundingBox())!;
+    for (const path of ["/", "/projects/"]) {
+      await page.goto(path);
 
-    expect(bubble.y, `${width}px`).toBeGreaterThanOrEqual(links.y + links.height);
+      // Each press says something else, and the fifth is the longest.
+      for (let press = 0; press < 5; press += 1) {
+        await page.locator("button.pyro").dispatchEvent("click");
+        await expect(page.locator(".bubble")).toHaveClass(/\bon\b/);
+        await page.waitForTimeout(300);
+
+        const covered = await page.evaluate(() => {
+          const bubble = document.querySelector(".bubble")!.getBoundingClientRect();
+
+          return [...document.querySelectorAll(".tile, .row")]
+            .filter((link) => {
+              const { left, right, top, bottom } = link.getBoundingClientRect();
+              const isBeside = bubble.left >= right || bubble.right <= left;
+
+              return !isBeside && bubble.top < bottom && bubble.bottom > top;
+            })
+            .map((link) => link.textContent!.trim());
+        });
+
+        expect(covered, `${path} at ${width}px`).toEqual([]);
+      }
+    }
   }
 });

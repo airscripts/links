@@ -114,13 +114,10 @@ export function startHero() {
     place(volcanoButton, crater.x - 30 * unit, top, 60 * unit, high);
     place(pyroButton, x - 26 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
 
-    const mouth = x + 30 * scale;
-    const isBelowLinks = linksArea && mouth > linksArea.left && mouth < linksArea.right;
-
     speech.moveTo(
-      mouth * cell,
+      (x + 30 * scale) * cell,
       (ground - 73 * scale - pyro.lift) * cell,
-      isBelowLinks ? linksArea!.bottom * cell : 0,
+      linksArea && { right: linksArea.right * cell, bottom: linksArea.bottom * cell },
     );
   };
 

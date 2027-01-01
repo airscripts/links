@@ -59,3 +59,19 @@ for (const path of ["/", "/projects/", "/contact/", "/not-here/"]) {
     }
   });
 }
+
+test("the address for email stays in its row at 200 percent", async ({ page }) => {
+  await page.route("mailto:*", (route) => route.abort());
+  await page.goto("/contact/");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.getByRole("button", { name: /^Email/ }).click();
+    await expect(page.locator("[data-mail] span")).toContainText("@");
+    expect(await cutOff(page), `${size.width}px`).toEqual([]);
+  }
+});
