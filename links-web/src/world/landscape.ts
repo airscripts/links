@@ -63,8 +63,8 @@ const FACE = { left: 100, top: 61, bottom: 39 } as const;
 /** How large Pyro is at most, compared with it. */
 const PYRO = 0.66;
 
-/** How far Pyro reaches ahead of its middle, in its own units. */
-const AHEAD = 54;
+/** How far the tail of Pyro reaches behind its middle, in its own units. Its snout reaches less far. */
+const BEHIND = 64;
 
 /** Its raised head needs the picture to be so many of its units high. */
 const HIGH = 130;
@@ -135,13 +135,13 @@ export class Landscape {
     const widest = giantAt(measure);
     const usual = width * (measure.narrow ? PLACE.narrow : PLACE.wide);
     const below = links ? (height - links.bottom) / (STANDS + TALL) : widest;
-    const beside = links ? (width - links.right) / (REACH - WALK[0] + AHEAD * PYRO) : widest;
+    const beside = links ? (width - links.right) / (REACH - WALK[0] + BEHIND * PYRO) : widest;
     const giant = Math.min(widest, Math.max(below, beside));
     const scale = Math.min(pyroAt(measure), giant * PYRO);
 
     // Beside the links, the whole walk is to the right of them.
     const free =
-      links && below < giant ? links.right + (SEAT - WALK[0]) * giant + AHEAD * scale : 0;
+      links && below < giant ? links.right + (SEAT - WALK[0]) * giant + BEHIND * scale : 0;
 
     this.links = links;
     this.giant = giant;

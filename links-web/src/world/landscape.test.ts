@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { Landscape } from "./landscape";
 
-/** How far Pyro reaches ahead of its middle, in its own units. */
-const AHEAD = 52;
+/** How far the tail of Pyro reaches behind its middle, in its own units. */
+const BEHIND = 63;
 
 const LIGHTS = { lights: { wide: 0.47, narrow: 0.56 } };
 
@@ -32,7 +32,7 @@ describe("the animals", () => {
     const landscape = landscapeOf(width, height, links);
     const { seat, walk, scale, face } = landscape;
 
-    expect(seat + walk[0] - AHEAD * scale).toBeGreaterThanOrEqual(links.right - 1);
+    expect(seat + walk[0] - BEHIND * scale).toBeGreaterThanOrEqual(links.right - 1);
     expect(face.left).toBeGreaterThan(links.right);
     expect(face.right).toBeLessThanOrEqual(width + 1);
   });
