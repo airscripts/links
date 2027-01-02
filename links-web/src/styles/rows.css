@@ -66,6 +66,13 @@
   transition: translate 0.12s steps(3);
 }
 
+/* The row for email needs scripts. Where they run it has its place from the first picture on. */
+@media (scripting: none) {
+  .scripted {
+    display: none;
+  }
+}
+
 .row b {
   font: 400 1.625rem/1 var(--font-pixel);
 }

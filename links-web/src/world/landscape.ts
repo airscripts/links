@@ -20,7 +20,6 @@ const WOODS = [
     hills: 0.045,
     length: 64,
     crown: 17,
-    speed: 0.05,
     haze: 0.5,
     seed: 3,
   },
@@ -31,7 +30,6 @@ const WOODS = [
     hills: 0.035,
     length: 46,
     crown: 13,
-    speed: 0.14,
     haze: 0.25,
     seed: 8,
   },
@@ -42,7 +40,6 @@ const WOODS = [
     hills: 0.025,
     length: 34,
     crown: 11,
-    speed: 0.3,
     haze: 0,
     seed: 5,
   },
@@ -65,6 +62,9 @@ const FACE = { left: 100, top: 61, bottom: 39 } as const;
 
 /** How large Pyro is at most, compared with it. */
 const PYRO = 0.66;
+
+/** How far Pyro reaches ahead of its middle, in its own units. */
+const AHEAD = 54;
 
 /** Its raised head needs the picture to be so many of its units high. */
 const HIGH = 130;
@@ -101,6 +101,9 @@ export class Landscape {
   /** Screen cells for each unit of Pyro. */
   scale = 1;
 
+  /** Where the back of the long-neck is highest, across the picture. */
+  seat = 0;
+
   /** The treetops in front, which hide the feet of the long-neck. */
   private front: Row = ROWS[0]!;
 
@@ -111,8 +114,9 @@ export class Landscape {
     this.view = new View(canvas, 26);
   }
 
-  /** Whole screen pixels for each pixel of the picture, so that each is a perfect square. No face hides
-   * behind LINKS: where they stand above it, both animals are small enough for the room below. */
+  /** Whole screen pixels for each pixel of the picture, so that each is a perfect square. Neither the
+   * long-neck's face nor Pyro hides behind LINKS: both animals are small enough for the room below them
+   * or beside them, whichever is larger. */
   fit(cell: number, links?: Area) {
     const frame = this.view.canvas.parentElement;
 
@@ -129,13 +133,20 @@ export class Landscape {
 
     const measure = { width, height, narrow: width < 260 };
     const widest = giantAt(measure);
-    const seat = width * (measure.narrow ? PLACE.narrow : PLACE.wide);
-    const isBeside = !links || links.right < seat + (FACE.left - SEAT) * widest;
-    const giant = isBeside ? widest : Math.min(widest, (height - links.bottom) / (STANDS + TALL));
+    const usual = width * (measure.narrow ? PLACE.narrow : PLACE.wide);
+    const below = links ? (height - links.bottom) / (STANDS + TALL) : widest;
+    const beside = links ? (width - links.right) / (REACH - WALK[0] + AHEAD * PYRO) : widest;
+    const giant = Math.min(widest, Math.max(below, beside));
+    const scale = Math.min(pyroAt(measure), giant * PYRO);
+
+    // Beside the links, the whole walk is to the right of them.
+    const free =
+      links && below < giant ? links.right + (SEAT - WALK[0]) * giant + AHEAD * scale : 0;
 
     this.links = links;
     this.giant = giant;
-    this.scale = Math.min(pyroAt(measure), giant * PYRO);
+    this.scale = scale;
+    this.seat = Math.round(Math.max(usual, free));
 
     const ground = height - Math.round(STANDS * giant);
 
@@ -148,7 +159,6 @@ export class Landscape {
       hills: 0.012,
       length: 40,
       crown: 12,
-      speed: 1,
       haze: 0,
       seed: 2,
     });
@@ -156,11 +166,6 @@ export class Landscape {
 
   get lights(): Lights {
     return placeLights(this.view, this.view.choose(this.options.lights), this.toNight);
-  }
-
-  /** Where the back of the long-neck is highest, across the picture. */
-  get seat() {
-    return Math.round(this.view.width * this.view.choose(PLACE));
   }
 
   /** Where the head of the long-neck is while it rests, in cells. */

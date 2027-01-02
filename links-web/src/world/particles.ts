@@ -105,12 +105,12 @@ function drawFirefly(brush: Brush, x: number, y: number) {
   brush.dot(x, y);
 }
 
-function drawFireflies({ brush, width, unit, offset, ground }: View, time: number) {
+function drawFireflies({ brush, width, unit, ground }: View, time: number) {
   for (let index = 0; index < FIREFLIES; index += 1) {
     if (Math.sin(time * 2.2 + index * 3) <= 0) continue;
 
     const wander = Math.sin(time * 0.7 + index) * 8 * unit;
-    const x = noise(index + 200) * width + wander - offset * 0.8;
+    const x = noise(index + 200) * width + wander;
     const y = ground - (4 + noise(index + 300) * 34) * unit + Math.sin(time + index * 2) * 4;
 
     drawFirefly(brush, ((x % width) + width) % width, y);

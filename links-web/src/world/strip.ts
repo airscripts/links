@@ -4,110 +4,40 @@ import type { Easel, View } from "./view";
 /** Paints HIGH cells from Y down in one of the tones of a row. */
 type Put = (y: number, high: number, tone: number) => void;
 
-/** Paints the column X of a land, at its own place along the way. */
+/** Paints the column X of a land. */
 type PaintColumn = (x: number, put: Put) => void;
 
-/** The parts of a ring of WIDE columns that hold the columns FROM to TO of the way. */
-export function piecesOf(from: number, to: number, wide: number) {
-  const pieces: { from: number; to: number; base: number }[] = [];
-
-  for (let start = from; start < to;) {
-    const base = Math.floor(start / wide) * wide;
-    const end = Math.min(to, base + wide);
-
-    pieces.push({ from: start, to: end, base });
-    start = end;
-  }
-
-  return pieces;
-}
-
-/** So many columns stay after they have left, because a fall can throw the picture back a little. */
-const BEHIND = 12;
-
-/** Which columns a ring of WIDE columns holds. */
-export class Reach {
-  private low = 0;
-  private high = 0;
-
-  constructor(private readonly wide: number) {}
-
-  /** Tells which columns are missing for the picture between FROM and TO, and counts them as there. */
-  extend(from: number, to: number): { from: number; to: number } {
-    const isNear = from >= this.low && from < this.high;
-    const start = isNear ? Math.min(to, this.high) : from;
-
-    if (!isNear) this.low = from;
-
-    this.high = isNear ? Math.max(this.high, to) : to;
-    this.low = Math.max(this.low, this.high - this.wide);
-
-    return { from: start, to };
-  }
-}
-
-/** A row of the land that moves by. What is seen stays painted, and only the columns that come into
- * sight are new. The canvas is a ring: each new column takes the place of one that has left. */
+/** A row of the land, painted once for its size. Another light only gives it other colors. */
 class Strip {
   private readonly tones: Tones;
-  private readonly wide: number;
-  private readonly held: Reach;
-  private from = 0;
 
   constructor(
-    private readonly width: number,
+    width: number,
     height: number,
     /** Where it begins, from the upper edge of the picture. */
-    private readonly top = 0,
+    private readonly top: number,
+    paint: PaintColumn,
   ) {
-    this.wide = width + BEHIND;
-    this.held = new Reach(this.wide);
-    this.tones = new Tones(this.wide, height);
+    this.tones = new Tones(width, height);
+
+    for (let x = 0; x < width; x += 1) {
+      paint(x, (y, high, tone) => this.tones.put(x, y - top, high, tone));
+    }
   }
 
-  /** Shows what it holds in other COLORS. */
   light(colors: readonly string[]) {
     this.tones.light(colors);
-    this.tones.show(0, this.wide);
+    this.tones.show();
   }
 
-  /** Paints what is missing of the picture that begins at the column SHIFT. */
-  reach(shift: number, paint: PaintColumn) {
-    const { tones, width, wide, top } = this;
-    const missing = this.held.extend(shift, shift + width);
-
-    this.from = shift;
-
-    for (const { from, to, base } of piecesOf(missing.from, missing.to, wide)) {
-      tones.clear(from - base, to - base);
-
-      for (let x = from; x < to; x += 1) {
-        paint(x, (y, high, tone) => tones.put(x - base, y - top, high, tone));
-      }
-
-      tones.show(from - base, to - base);
-    }
-  }
-
-  /** Copies the picture that was reached last. */
   draw(context: CanvasRenderingContext2D) {
-    const { width, wide, top, from } = this;
-    const { height } = this.tones;
-    const { canvas } = this.tones.context;
-
-    for (const { from: start, to, base } of piecesOf(from, from + width, wide)) {
-      const across = to - start;
-
-      context.drawImage(canvas, start - base, 0, across, height, start - from, top, across, height);
-    }
+    context.drawImage(this.tones.context.canvas, 0, this.top);
   }
 }
 
-/** Something that stands all along the way, and looks the same whenever one comes by. */
+/** Something that stands all along the picture. */
 export interface Row {
   name: string;
-  /** How fast it moves, compared with the ground. */
-  speed: number;
   /** Between which parts of the height it stays, because what is empty takes time to copy too. */
   band?: readonly [top: number, bottom: number];
   /** The color of each of its tones in this light. */
@@ -116,17 +46,15 @@ export interface Row {
   paint(easel: Easel): PaintColumn;
 }
 
-const shiftOf = ({ offset }: View, { speed }: Row) => Math.round(offset * speed);
-
-function stripFor({ width, height }: View, { band: [from, to] = [0, 1] }: Row): Strip {
+function stripFor(view: View, { band: [from, to] = [0, 1], paint }: Row): Strip {
+  const { width, height } = view;
   const top = Math.floor(height * from);
 
-  return new Strip(width, Math.ceil(height * to) - top, top);
+  return new Strip(width, Math.ceil(height * to) - top, top, paint(view));
 }
 
 interface Known {
   strip: Strip;
-  paint: PaintColumn;
   /** The light that it was last shown in. */
   light: string;
 }
@@ -136,7 +64,7 @@ export class Strips {
   private readonly known = new Map<string, Known>();
   private size = "";
 
-  /** Paints what is missing of ROW, and puts it where it stands now. */
+  /** Paints ROW if it was never seen at this size, and puts it where it stands. */
   draw(view: View, row: Row) {
     this.ready(view, row).draw(view.context);
   }
@@ -157,14 +85,12 @@ export class Strips {
 
     const known = this.known.get(row.name) ?? {
       strip: stripFor(view, row),
-      paint: row.paint(view),
       light: "",
     };
 
     if (known.light !== view.light) known.strip.light(row.colors(view));
 
     known.light = view.light;
-    known.strip.reach(shiftOf(view, row), known.paint);
     this.known.set(row.name, known);
 
     return known.strip;

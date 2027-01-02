@@ -7,8 +7,8 @@ and `links-web/src/world/palette.ts` those of the drawings. Change them there fi
 
 ## Logo
 
-An L that is one upright feather on a flat foot, both equally thick. It stands beside the A of the site and has
-the same cuts in its rim and the same colors, from yellow at the tip to violet at the foot. The files are in
+Two links of a chain, each a feather that closes to a ring. They stand beside the A of the site, and have the same
+cuts in their rim and the same colors, from yellow at the top to violet at the foot. The files are in
 [links-assets](links-assets/README.md).
 
 - Leave free space around it, a quarter of its height at least.
@@ -66,6 +66,8 @@ The fonts come with the pages, so no other server hears of a visitor.
   so the keyboard never stops at something that nobody sees.
 - **The long-neck** is this site's own place in the world of Pyro: a giant that rests among the
   trees. Its back is the bridge on which Pyro walks from one place to the next, as a link does.
+- **Nothing hides them.** Both animals are as large as the room below or beside the links allows, for the whole way
+  that Pyro walks.
 - The valley stands still, because nobody sits and moves at once. What lives moves: the giant breathes, blinks, and
   swings its neck and its tail, and Pyro strolls.
 - An animal is one skin from its tail to its nose. A head or a neck is never a piece laid over the rest.

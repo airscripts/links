@@ -1,11 +1,9 @@
 import { pack, parse } from "./color";
 import { createCanvas } from "./stamp";
 
-/** A place without a tone is empty, and shows what lies behind. */
-const EMPTY = 0;
-
 /** A picture made of a few numbered tones. What has which tone is worked out once, and a new light only
- * gives the tones other colors, which is quick enough to do between two frames. */
+ * gives the tones other colors, which is quick enough to do between two frames. A place without a tone
+ * shows what lies behind. */
 export class Tones {
   readonly context: CanvasRenderingContext2D;
   private readonly tones: Uint8Array;
@@ -31,12 +29,6 @@ export class Tones {
     });
   }
 
-  clear(from: number, to: number) {
-    for (let row = 0; row < this.tones.length; row += this.width) {
-      this.tones.fill(EMPTY, row + from, row + to);
-    }
-  }
-
   /** Paints a column of HIGH cells. What lies outside of the picture is left out. */
   put(x: number, y: number, high: number, tone: number) {
     const end = Math.min(this.height, y + high);
@@ -44,14 +36,12 @@ export class Tones {
     for (let at = Math.max(0, y); at < end; at += 1) this.tones[at * this.width + x] = tone + 1;
   }
 
-  /** Shows the columns FROM to TO in the colors of this light. */
-  show(from: number, to: number) {
-    const { tones, cells, colors, width } = this;
+  /** Shows everything in the colors of this light. */
+  show() {
+    const { tones, cells, colors } = this;
 
-    for (let row = 0; row < tones.length; row += width) {
-      for (let at = row + from; at < row + to; at += 1) cells[at] = colors[tones[at]!]!;
-    }
+    for (let at = 0; at < tones.length; at += 1) cells[at] = colors[tones[at]!]!;
 
-    this.context.putImageData(this.pixels, 0, 0, from, 0, to - from, this.height);
+    this.context.putImageData(this.pixels, 0, 0);
   }
 }

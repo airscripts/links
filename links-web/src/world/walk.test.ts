@@ -17,7 +17,7 @@ function walk(goal: number, seconds: number, frame = FRAME) {
   return steps;
 }
 
-describe("the walk to the egg", () => {
+describe("a walk", () => {
   it("arrives and stands still, on any screen", () => {
     for (const frame of [1 / 30, FRAME, 1 / 120]) {
       const end = walk(200, 8, frame).at(-1)!;

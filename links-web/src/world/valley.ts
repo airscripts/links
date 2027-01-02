@@ -13,8 +13,6 @@ interface Wood {
   /** How long a hill is, and how wide the crown of a tree, in units. */
   length: number;
   crown: number;
-  /** How fast it moves, compared with the long-neck. */
-  speed: number;
   /** How much of the light of the sky lies over it. */
   haze: number;
   seed: number;
@@ -55,7 +53,6 @@ function topAt(
 /** A row of treetops, lit from above and dark at its foot. */
 export const woodRow = (wood: Wood): Row => ({
   name: wood.name,
-  speed: wood.speed,
   band: [Math.max(0, wood.top - wood.hills * 1.5 - 0.1), 1],
 
   colors: ({ colors }) => {
