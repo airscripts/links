@@ -20,15 +20,15 @@ interface Props {
 }
 
 const {
-  title = site.name,
+  title,
   description = site.description,
   hidden = false,
   picture = "home",
-  seen = "Airscript. All my links. Pyro, a pink pyroraptor, walks past a volcano at sunrise.",
+  seen = "Airscript. All my links. Pyro, a pink pyroraptor, walks on the back of a long-neck in a valley at sunrise.",
   facts,
 } = Astro.props;
 
-const name = `${site.title} | ${title}`;
+const name = title ? `${site.title} | ${title}` : `${site.title}: ${site.slogan}`;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 const image = new URL(`/images/share/${picture}.png`, Astro.site).href;
 

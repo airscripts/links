@@ -37,7 +37,7 @@ export type Easel = Pick<View, "width" | "height" | "unit" | "narrow" | "colors"
 /** The speeds of what flies count in steps, of which there are so many in a second. */
 const USUAL = 30;
 
-/** One canvas with its size, its colors, and how far the landscape has moved. */
+/** One canvas with its size, and its colors. */
 export class View implements Size {
   readonly brush: Brush;
 
@@ -49,7 +49,6 @@ export class View implements Size {
 
   /** From 0, day, to 1, night. */
   night = 0;
-  offset = 0;
   /** How much of the usual step, a thirtieth of a second, passed since the last picture. */
   pace = 1;
   colors: Colors = colorsAt(0);
@@ -94,9 +93,10 @@ export class View implements Size {
   }
 
   resize(size: Size) {
-    const { cell, width, height } = size;
+    const { cell, width, height, ground } = size;
+    const isSame = cell === this.cell && width === this.width && height === this.height;
 
-    if (cell === this.cell && width === this.width && height === this.height) return;
+    if (isSame && ground === this.ground) return;
 
     Object.assign(this, size);
     this.painted = undefined;

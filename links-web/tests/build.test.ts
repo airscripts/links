@@ -166,7 +166,7 @@ test("every page has a title, a text, and a picture of its own for shared links"
     const html = read(`${path}index.html`);
     const picture = `images/share/${path.slice(0, -1) || "home"}.png`;
 
-    seen.titles.add(html.match(/<title>(Airscript \| [^<]+)<\/title>/)?.[1]);
+    seen.titles.add(html.match(/<title>(Airscript(?: \||:) [^<]+)<\/title>/)?.[1]);
     seen.texts.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
     seen.pictures.add(readFileSync(`dist/${picture}`, "base64"));
 

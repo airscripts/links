@@ -44,7 +44,7 @@ const STYLE = `
   .shared b, .shared span { display: block; font-family: var(--font-pixel); font-weight: 400; }
   .shared b { font-size: 168px; line-height: 0.8; }
   .shared span { margin-top: 28px; font-size: 48px; line-height: 1; }
-  .shared-logo { position: fixed; z-index: 99; right: 0; bottom: 0; width: 132px; }
+  .shared-logo { position: fixed; z-index: 99; left: 0; bottom: 0; width: 132px; }
 `;
 
 const base = process.argv[2] ?? "http://127.0.0.1:4321";

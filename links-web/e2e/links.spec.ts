@@ -145,3 +145,24 @@ test.describe("the button to share", () => {
     await expect(told(page)).toBeEmpty();
   });
 });
+
+test("the rows of Contact stay where they first appear", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/contact/");
+  await expect(page.locator("button.pyro")).toBeAttached();
+
+  const shift = await page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        new PerformanceObserver((list) => {
+          const shifts = list.getEntries() as (PerformanceEntry & { value: number })[];
+
+          done(shifts.reduce((sum, { value }) => sum + value, 0));
+        }).observe({ type: "layout-shift", buffered: true });
+
+        setTimeout(() => done(0), 500);
+      }),
+  );
+
+  expect(shift).toBeLessThan(0.01);
+});

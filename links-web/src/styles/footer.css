@@ -29,7 +29,9 @@
 
 .footer a {
   display: inline-block;
+  min-width: var(--control);
   min-height: var(--control);
+  text-align: center;
   line-height: var(--control);
 }
 

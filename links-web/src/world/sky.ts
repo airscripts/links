@@ -68,7 +68,7 @@ export function placeLights(view: View, rise: number, toNight: boolean): Lights 
   const widest = width * (narrow ? 0.145 : 0.085);
   const radius = Math.max(14, Math.round(Math.min(height * 0.125, widest)));
 
-  const x = width * (narrow ? 0.8 : 0.84);
+  const x = width * (narrow ? 0.8 : 0.93);
   const y = height * rise;
 
   const turned = toNight ? night : 1 - night;

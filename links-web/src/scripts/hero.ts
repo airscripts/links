@@ -1,4 +1,3 @@
-import { Eruption } from "../hero/eruption";
 import { Pyro } from "../hero/pyro";
 import { Speech } from "../hero/speech";
 import { clamp } from "../world/math";
@@ -13,7 +12,7 @@ const HELLOS = [
   "LGTM.",
   "Rawr, politely.",
   "I have feathers. Deal with it.",
-  "Works on my continent.",
+  "Best view in the valley.",
 ];
 
 /** How long the sky takes from day to night, in seconds. */
@@ -40,21 +39,19 @@ export function startHero() {
   const title = hero?.querySelector("header");
   const links = hero?.querySelector("ul");
   const lightButton = find<HTMLButtonElement>("light");
-  const volcanoButton = find<HTMLButtonElement>("volcano");
+  const longneckButton = find<HTMLButtonElement>("longneck");
   const pyroButton = find<HTMLButtonElement>("pyro");
 
   if (!hero || !canvas || !bubble || !status || !title) return;
-  if (!lightButton || !volcanoButton || !pyroButton) return;
+  if (!lightButton || !longneckButton || !pyroButton) return;
 
   const landscape = new Landscape(canvas, {
-    lights: { wide: 0.27, narrow: 0.56 },
-    volcano: { wide: 0.55, narrow: 0.32 },
+    lights: { wide: 0.47, narrow: 0.56 },
   });
 
   const { view, particles } = landscape;
   const speech = new Speech(bubble, status);
   const pyro = new Pyro(landscape);
-  const eruption = new Eruption(landscape, pyro, speech);
   const pointer = { x: 0, at: -Infinity };
 
   let linksArea: Area | undefined;
@@ -79,7 +76,7 @@ export function startHero() {
   };
 
   const shootStar = (step: number) => {
-    const isQuiet = view.night === 1 && !particles.hasStar && !eruption.isRunning;
+    const isQuiet = view.night === 1 && !particles.hasStar;
 
     if (!isQuiet || Math.random() >= step / 10) return;
 
@@ -102,20 +99,24 @@ export function startHero() {
 
   /** The things to click are drawn, so invisible buttons follow them, and go while a link covers them. */
   const placeButtons = () => {
-    const { cell, unit, ground } = view;
-    const { crater, lights } = landscape;
+    const { cell, ground } = view;
+    const { lights, face } = landscape;
     const { x, scale } = pyro;
     const light = goal === 1 ? lights.moon : lights.sun;
     const size = Math.max(60 / cell, lights.radius * 2.4);
-    const top = crater.y - 14 * unit;
-    const high = Math.max(44 / cell, ground - 47 * scale - top);
 
     place(lightButton, light.x - size / 2, light.y - size / 2, size, size);
-    place(volcanoButton, crater.x - 30 * unit, top, 60 * unit, high);
-    place(pyroButton, x - 26 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
+    place(
+      longneckButton,
+      face.left,
+      face.top,
+      Math.max(44 / cell, Math.min(view.width, face.right) - face.left),
+      Math.max(44 / cell, face.bottom - face.top),
+    );
+    place(pyroButton, x - 39 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
 
     speech.moveTo(
-      (x + 30 * scale) * cell,
+      (x + 30 * scale * pyro.heading) * cell,
       (ground - 73 * scale - pyro.lift) * cell,
       linksArea && { right: linksArea.right * cell, bottom: linksArea.bottom * cell },
     );
@@ -159,27 +160,32 @@ export function startHero() {
       change?.();
     }
 
-    landscape.fit(cellSize());
+    landscape.fit(cellSize(), linksArea);
     view.follow(step);
 
-    if (!still) {
-      eruption.update(step);
+    if (still) {
+      landscape.longneck.rest();
+      pyro.rest();
+    } else {
+      landscape.update(step, time);
       shootStar(step);
       pyro.update(step);
     }
 
     const watched = time - pointer.at < ATTENTION ? pointer.x : undefined;
 
-    landscape.drawBehind(time, !still);
-    pyro.draw(time, still, eruption, watched);
-    eruption.draw(time, still);
-    landscape.drawInFront(pyro.x - 10 * pyro.scale, 60 * pyro.scale, time);
+    landscape.drawBehind(time, still);
+    pyro.draw(time, still, watched);
+    landscape.drawInFront(time);
     placeButtons();
   };
 
   // Each picture is a task of its own, or a slow phone would stand still while the page opens.
   const open = async () => {
+    // The links are measured in cells, and the animals make room for them.
     landscape.fit(cellSize());
+    measure();
+    landscape.fit(cellSize(), linksArea);
 
     const sizes = new ResizeObserver(measure);
 
@@ -231,8 +237,11 @@ export function startHero() {
     particles.burst(pyro.x, view.ground - 20 * view.unit);
   });
 
-  volcanoButton.addEventListener("click", () => {
-    if (isCalm()) speech.answer("I stole fire once.", 3);
-    else eruption.start();
+  longneckButton.addEventListener("click", () => {
+    speech.answer("It likes you.", 2.8);
+
+    if (isCalm()) return;
+
+    landscape.longneck.raise(2.8);
   });
 }

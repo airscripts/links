@@ -12,7 +12,7 @@ builds the pages, and small TypeScript modules bring them to life.
 | `src/styles/` | The styles. `global.css` holds the values that all others use |
 | `src/scripts/` | What starts in the browser, one module for each part of a page |
 | `src/world/` | The tools for pixel drawings, the landscape, the signs, and Pyro |
-| `src/hero/` | What Pyro and the volcano do |
+| `src/hero/` | What Pyro does |
 | `scripts/` | Tools that make files: icons, shared pictures, the curtain, the offline worker |
 | `offline/` | What answers in the browser when there is no connection |
 | `tests/`, `e2e/` | Checks of the built files, and tests in a real browser |
@@ -34,6 +34,8 @@ what is used here. Only `world/raptor/` is whole, so that Pyro can be compared w
 
 - A picture is painted once and kept. Large ones are painted ahead, one in a task of its own, so that
   no task blocks the page.
+- A row of the landscape is kept as numbered tones. A new light only gives the tones other colors, so the
+  sunset stays smooth.
 - What moves by is a strip (`world/strip.ts`): only the columns that come into sight are painted.
 - Styles of a page are part of its HTML.
 

@@ -7,7 +7,7 @@
 - Repository Revision: `cd9b7b3b7931d4be185e1b58037afd9a617ac36b`.
 - Configuration: default signature enabled.
 - Maintainer-Confirmed Decisions: the name and the address; six tiles and a page for each kind of links; the
-  links and their texts; the look of the site and its standards; the L as a sibling of the Plume (2027-01-01).
+  links and their texts; the look of the site and its standards; the feather chain as a sibling of the Plume (2027-01-02).
 - Implementation Decisions: the drawings are a cut copy from the site instead of a shared package, because two
   small sites do not carry the cost of a third release; releases happen only by tag.
 - Unresolved Uncertainty: Lighthouse is measured by hand only.

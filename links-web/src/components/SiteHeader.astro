@@ -22,9 +22,11 @@ import ThemeSwitch from "./ThemeSwitch.astro";
 </header>
 
 <script>
+  import { startScroll } from "../scripts/scroll";
   import { startShare } from "../scripts/share";
   import { startTheme } from "../scripts/theme";
 
+  startScroll();
   startShare();
   startTheme();
 </script>

@@ -16,6 +16,16 @@ const ROOM = 40;
 const FEET = 62;
 const MIDDLE = WIDTH / 2;
 
+/** The part of the stage that a picture shows. */
+export interface Frame {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const FRAME: Frame = { left: -ROOM, top: -ROOM, width: WIDTH + ROOM * 2, height: HEIGHT + ROOM };
+
 interface Look {
   /** Whether it looks to the left. */
   flip?: boolean;
@@ -41,9 +51,9 @@ interface Area {
 }
 
 /** Fills one cell for each pixel, SCALE cells for each unit of the stage. */
-function rasterize(parts: readonly Part[], scale: number): Picture {
-  const width = Math.ceil((WIDTH + ROOM * 2) * scale);
-  const height = Math.ceil((HEIGHT + ROOM) * scale);
+function rasterize(parts: readonly Part[], scale: number, frame = FRAME): Picture {
+  const width = Math.round(frame.width * scale);
+  const height = Math.round(frame.height * scale);
   const inks = new Int8Array(width * height).fill(EMPTY);
   const tops = new Uint8Array(width * height);
   const area: Area = { left: width, top: height, right: 0, bottom: 0 };
@@ -52,12 +62,9 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
   for (let index = parts.length - 1; index >= 0; index -= 1) {
     const part = parts[index]!;
 
-    const [left, top, right, bottom] = part.box.map((side) => (side + ROOM) * scale) as [
-      number,
-      number,
-      number,
-      number,
-    ];
+    const [left, top, right, bottom] = part.box.map(
+      (side, index) => (side - (index % 2 ? frame.top : frame.left)) * scale,
+    ) as [number, number, number, number];
 
     const lastX = Math.min(width - 2, Math.ceil(right));
     const lastY = Math.min(height - 2, Math.ceil(bottom));
@@ -75,7 +82,11 @@ function rasterize(parts: readonly Part[], scale: number): Picture {
         if (tops[y * width + x]) continue;
 
         const dither = ((x + y) & 1) - 0.5;
-        const inked = part.inkAt((x + 0.5) / scale - ROOM, (y + 0.5) / scale - ROOM, dither);
+        const inked = part.inkAt(
+          (x + 0.5) / scale + frame.left,
+          (y + 0.5) / scale + frame.top,
+          dither,
+        );
 
         if (inked === EMPTY) continue;
 
@@ -163,7 +174,41 @@ function paint(
   return image;
 }
 
-/** Draws any animal made of PARTS on the stage of the raptor. */
+/** A picture whose pixels are numbers of inks, from 1, or 0 for nothing. Another light only gives them
+ * other colors. */
+export interface Toned {
+  width: number;
+  height: number;
+  tones: Uint8Array;
+}
+
+/** Each ink as its own number, for eight tones of each of the skins. */
+const NUMBERS = Uint32Array.from({ length: 64 }, (_, inked) => inked + 1);
+
+/** Paints PARTS once for all lights. */
+export function toneAnimal(parts: readonly Part[], scale: number, frame?: Frame): Toned {
+  const picture = rasterize(parts, scale, frame);
+  const { data } = paint(picture, parts, scale, NUMBERS, false);
+
+  return {
+    width: picture.width,
+    height: picture.height,
+    tones: Uint8Array.from(new Uint32Array(data.buffer)),
+  };
+}
+
+/** Gives a TONED picture its COLORS. */
+export function colorAnimal({ width, height, tones }: Toned, colors: Uint32Array): ImageData {
+  const image = new ImageData(width, height);
+  const pixels = new Uint32Array(image.data.buffer);
+
+  tones.forEach((tone, at) => {
+    if (tone) pixels[at] = colors[tone - 1]!;
+  });
+
+  return image;
+}
+
 function drawAnimal(
   context: CanvasRenderingContext2D,
   parts: readonly Part[],

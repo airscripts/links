@@ -15,6 +15,13 @@ const SKINS = {
 
 export type Skin = keyof typeof SKINS;
 
+type Tones = readonly [string, string, string, string, string, string];
+
+/** What another animal wears: only what differs from Pyro. */
+export type Coat = Partial<Record<Skin, Tones>>;
+
+const PYRO: Coat = {};
+
 const NAMES = Object.keys(SKINS) as Skin[];
 const INDEX = Object.fromEntries(NAMES.map((name, index) => [name, index])) as Record<Skin, number>;
 
@@ -42,24 +49,26 @@ function atNight(skin: Skin, color: Color, tone: number, night: number): Color {
     : tint(color, VIOLET, night * mix(0.1, 0.16, tone));
 }
 
-const palettes = new Map<number, Uint32Array>();
+const palettes = new Map<Coat, Map<number, Uint32Array>>();
 
-/** The pixel for each ink at NIGHT, which runs from 0 to 1. */
-export function palette(night: number): Uint32Array {
+/** The pixel for each ink at NIGHT, which runs from 0 to 1, for whoever wears COAT. */
+export function palette(night: number, coat = PYRO): Uint32Array {
   const step = Math.round(night * STEPS);
-  const known = palettes.get(step);
+  const steps = palettes.get(coat) ?? new Map<number, Uint32Array>();
+  const known = steps.get(step);
 
   if (known) return known;
 
   const colors = new Uint32Array(NAMES.length * 8);
 
   for (const name of NAMES) {
-    SKINS[name].forEach((color, tone) => {
+    (coat[name] ?? SKINS[name]).forEach((color, tone) => {
       colors[ink(name, tone)] = pack(atNight(name, parse(color), tone, step / STEPS));
     });
   }
 
-  palettes.set(step, colors);
+  steps.set(step, colors);
+  palettes.set(coat, steps);
 
   return colors;
 }

@@ -16,8 +16,6 @@ export function startMail() {
 
   let telling = 0;
 
-  button.closest<HTMLElement>("[hidden]")?.removeAttribute("hidden");
-
   button.addEventListener("click", async ({ detail }) => {
     const address = mailAddress();
 

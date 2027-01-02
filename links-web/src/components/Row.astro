@@ -11,7 +11,7 @@ const { name, text, url, isProfile } = entry;
 ---
 
 {/* A link, or the button that knows the address for email. Both look the same. */}
-<li hidden={!url}>
+<li class:list={{ scripted: !url }}>
   {url ? (
     <Away class="row" href={url} rel={isProfile ? "me" : undefined}>
       <b>{name}</b>

@@ -66,13 +66,20 @@
   transition: translate 0.12s steps(3);
 }
 
+/* The row for email needs scripts. Where they run it has its place from the first picture on. */
+@media (scripting: none) {
+  .scripted {
+    display: none;
+  }
+}
+
 .row b {
   font: 400 1.625rem/1 var(--font-pixel);
 }
 
 .row span {
   grid-row: 2;
-  font: 0.8125rem/1.35 var(--font-mono);
+  font: 0.875rem/1.35 var(--font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -87,6 +94,12 @@
   background: var(--yellow);
   color: var(--ink);
   translate: 0 -4px;
+}
+
+@media (hover: none) {
+  .row:active {
+    translate: 0 2px;
+  }
 }
 
 .note {
@@ -114,7 +127,6 @@
   }
 
   .row span {
-    font-size: 0.71875rem;
-    letter-spacing: -0.045em;
+    font-size: 0.75rem;
   }
 }
