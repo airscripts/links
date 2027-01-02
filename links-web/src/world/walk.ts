@@ -1,0 +1,47 @@
+import { clamp } from "./math";
+import { STEP } from "./raptor/leg";
+
+/** From so far away the steps get shorter, in units. */
+const SLOWS = 30;
+
+/** How much the length of a step can change in a second. */
+const CHANGE = 4;
+
+/** Closer than this it has arrived. */
+const NEAR = 0.4;
+
+/** A longer pause, as in a hidden tab, is no walk. */
+const LONGEST = 0.1;
+
+/** A walk to a place that may move meanwhile. The legs always turn at one pace, and only the steps get
+ * shorter at the end, so no foot hangs in the air while the body slows down. */
+export class Walk {
+  /** Where the legs are in their turn. */
+  phase = 0;
+  /** From 0, standing, to 1, the longest steps. Below 0 it goes back. */
+  stride = 0;
+  private last: number | undefined;
+
+  /** The legs turn by PACE radians a second, and the LONGEST step is a part of that of a run. */
+  constructor(
+    public at: number,
+    private readonly pace = 9,
+    private readonly longest = 1,
+  ) {}
+
+  /** Moves on to TIME, in seconds, on the way to GOAL. */
+  to(goal: number, time: number) {
+    const passed = clamp(time - (this.last ?? time), 0, LONGEST);
+    const far = goal - this.at;
+    const wanted = Math.abs(far) < NEAR ? 0 : clamp(far / SLOWS, -this.longest, this.longest);
+    const change = CHANGE * passed;
+
+    this.last = time;
+    this.stride += clamp(wanted - this.stride, -change, change);
+
+    const turned = this.pace * passed * Math.sign(this.stride);
+
+    this.phase += turned;
+    this.at += (Math.abs(this.stride) * turned * STEP) / Math.PI;
+  }
+}

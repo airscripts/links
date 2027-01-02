@@ -10,11 +10,14 @@ All notable changes to Links are documented here using
 
 ### Added
 
-- A landscape of its own: Pyro rides through a valley on the back of a long-neck.
+- A landscape of its own: Pyro walks on the back of a long-neck that rests in a valley.
 - A click on the long-neck makes it raise its head.
+- The bar turns to glass once the page moves below it.
 
 ### Changed
 
+- The title of the home page says what it holds: "Airscript: All My Links".
+- Labels, buttons, and dates are in JetBrains Mono, which is narrower and as tall as the text beside it.
 - What one touches goes down a little, in place of the colored box that browsers lay over it.
 
 ### Removed

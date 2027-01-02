@@ -94,9 +94,10 @@ export class View implements Size {
   }
 
   resize(size: Size) {
-    const { cell, width, height } = size;
+    const { cell, width, height, ground } = size;
+    const isSame = cell === this.cell && width === this.width && height === this.height;
 
-    if (cell === this.cell && width === this.width && height === this.height) return;
+    if (isSame && ground === this.ground) return;
 
     Object.assign(this, size);
     this.painted = undefined;

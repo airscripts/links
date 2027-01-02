@@ -16,7 +16,7 @@ names are written. This page adds what only a list of links needs.
 - **A text** has at most 30 letters, so it fits in one line of a phone. It says what one finds, or the name of
   the account. It has no full stop.
 - **The line of a page** is one short sentence with a full stop.
-- Titles are "Airscript | Projects". Titles, buttons, and labels are in Title Case.
+- The title of the home page is "Airscript: All My Links". Others are "Airscript | Projects". Titles, buttons, and labels are in Title Case.
 - No middle dots, long dashes, or emojis. Everything is in English.
 
 ## The Person

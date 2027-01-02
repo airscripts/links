@@ -3,7 +3,8 @@
 .hero {
   position: relative;
   flex: 1;
-  padding-bottom: 19rem;
+  /* Room for a long neck, and for its face below the links. */
+  padding-bottom: clamp(20rem, 60vw, 28rem);
   overflow: hidden;
   background: var(--first);
   color: var(--on);

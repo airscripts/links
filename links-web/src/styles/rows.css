@@ -72,7 +72,7 @@
 
 .row span {
   grid-row: 2;
-  font: 0.8125rem/1.35 var(--font-mono);
+  font: 0.875rem/1.35 var(--font-mono);
   overflow-wrap: anywhere;
 }
 
@@ -120,7 +120,6 @@
   }
 
   .row span {
-    font-size: 0.71875rem;
-    letter-spacing: -0.045em;
+    font-size: 0.75rem;
   }
 }

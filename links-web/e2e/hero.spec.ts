@@ -199,3 +199,37 @@ test("the bubble over Pyro covers no link", async ({ page }) => {
     }
   }
 });
+
+test("no link covers the face of the long-neck, on any screen", async ({ page }) => {
+  const sizes = [
+    [320, 568],
+    [360, 640],
+    [412, 915],
+    [768, 1024],
+    [844, 390],
+    [1024, 700],
+    [1920, 1080],
+  ] as const;
+
+  for (const path of ["/", "/projects/"]) {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+
+      const face = page.locator("button.longneck");
+
+      await expect(face).toBeVisible();
+
+      const [animal, links] = [
+        await face.boundingBox(),
+        await page.locator("main ul").first().boundingBox(),
+      ];
+      const isBeside = animal!.x >= links!.x + links!.width;
+      const isBelow = animal!.y >= links!.y + links!.height;
+
+      expect(isBeside || isBelow, `${path} at ${width} by ${height}`).toBe(true);
+      // The last pixel of the picture, up to 4 of the screen wide, may stick out.
+      expect(animal!.x + animal!.width).toBeLessThan(width + 4);
+    }
+  }
+});

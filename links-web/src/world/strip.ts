@@ -171,8 +171,8 @@ export class Strips {
   }
 
   /** What was painted for another size is of no use. */
-  private measure({ width, height, unit }: View) {
-    const size = `${width} ${height} ${unit}`;
+  private measure({ width, height, unit, ground }: View) {
+    const size = `${width} ${height} ${unit} ${ground}`;
 
     if (size !== this.size) this.known.clear();
 

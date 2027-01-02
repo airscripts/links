@@ -28,7 +28,7 @@ export const shelves: readonly Shelf[] = [
     name: "Projects",
     text: "What I build in the open.",
     sign: "gears",
-    picture: "Projects. What I build in the open. Pyro rides a long-neck at sunrise.",
+    picture: "Projects. What I build in the open. Pyro walks on a long-neck at sunrise.",
     entries: [
       { name: "Krabb", text: "An agent OS you host yourself", url: "https://krabb.sh" },
       {
@@ -60,7 +60,7 @@ export const shelves: readonly Shelf[] = [
     name: "Social",
     text: "Where I hang out.",
     sign: "talk",
-    picture: "Social. Where I hang out. Pyro rides a long-neck at sunrise.",
+    picture: "Social. Where I hang out. Pyro walks on a long-neck at sunrise.",
     entries: [
       {
         name: "GitHub",
@@ -94,7 +94,7 @@ export const shelves: readonly Shelf[] = [
     name: "Writing",
     text: "What I learn, written down.",
     sign: "feather",
-    picture: "Writing. What I learn, written down. Pyro rides a long-neck at sunrise.",
+    picture: "Writing. What I learn, written down. Pyro walks on a long-neck at sunrise.",
     entries: [
       { name: "Blog", text: "blog.airscript.it", url: "https://blog.airscript.it" },
       { name: "dev.to", text: "@airscript", url: "https://dev.to/airscript", isProfile: true },
@@ -105,7 +105,7 @@ export const shelves: readonly Shelf[] = [
     name: "Contact",
     text: "Ideas, advice, or a hello.",
     sign: "letter",
-    picture: "Contact. Ideas, advice, or a hello. Pyro rides a long-neck at sunrise.",
+    picture: "Contact. Ideas, advice, or a hello. Pyro walks on a long-neck at sunrise.",
     entries: [
       { name: "Email", text: "Opens your mail app" },
       { name: "Telegram", text: "@airscript", url: "https://t.me/airscript", isProfile: true },
@@ -122,7 +122,7 @@ export const shelves: readonly Shelf[] = [
     name: "Support",
     text: "Keep Pyro fed.",
     sign: "heart",
-    picture: "Support. Keep Pyro fed. Pyro rides a long-neck at sunrise.",
+    picture: "Support. Keep Pyro fed. Pyro walks on a long-neck at sunrise.",
     entries: [
       {
         name: "GitHub Sponsors",

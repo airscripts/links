@@ -12,7 +12,7 @@ const HELLOS = [
   "LGTM.",
   "Rawr, politely.",
   "I have feathers. Deal with it.",
-  "Best seat in the valley.",
+  "Best view in the valley.",
 ];
 
 /** How long the sky takes from day to night, in seconds. */
@@ -46,7 +46,7 @@ export function startHero() {
   if (!lightButton || !longneckButton || !pyroButton) return;
 
   const landscape = new Landscape(canvas, {
-    lights: { wide: 0.27, narrow: 0.56 },
+    lights: { wide: 0.47, narrow: 0.56 },
   });
 
   const { view, particles } = landscape;
@@ -113,10 +113,10 @@ export function startHero() {
       Math.max(44 / cell, Math.min(view.width, face.right) - face.left),
       Math.max(44 / cell, face.bottom - face.top),
     );
-    place(pyroButton, x - 26 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
+    place(pyroButton, x - 39 * scale, ground - 66 * scale, 78 * scale, 66 * scale);
 
     speech.moveTo(
-      (x + 30 * scale) * cell,
+      (x + 30 * scale * pyro.heading) * cell,
       (ground - 73 * scale - pyro.lift) * cell,
       linksArea && { right: linksArea.right * cell, bottom: linksArea.bottom * cell },
     );
@@ -160,21 +160,21 @@ export function startHero() {
       change?.();
     }
 
-    landscape.fit(cellSize());
+    landscape.fit(cellSize(), linksArea);
     view.follow(step);
 
     if (still) {
       landscape.longneck.rest();
       pyro.rest();
     } else {
-      landscape.update(step);
+      landscape.update(step, time);
       shootStar(step);
       pyro.update(step);
     }
 
     const watched = time - pointer.at < ATTENTION ? pointer.x : undefined;
 
-    landscape.drawBehind(time);
+    landscape.drawBehind(time, still);
     pyro.draw(time, still, watched);
     landscape.drawInFront(time);
     placeButtons();
@@ -182,7 +182,10 @@ export function startHero() {
 
   // Each picture is a task of its own, or a slow phone would stand still while the page opens.
   const open = async () => {
+    // The links are measured in cells, and the animals make room for them.
     landscape.fit(cellSize());
+    measure();
+    landscape.fit(cellSize(), linksArea);
 
     const sizes = new ResizeObserver(measure);
 
